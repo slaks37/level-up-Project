@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-28",
+  "date": "2026-11-29",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -68,13 +68,6 @@
       "kind": "promo",
       "start": "2026-11-26",
       "end": "2026-12-02"
-    },
-    {
-      "title": "[TERBARU] Katalog Promo Muraah Bangett 27 Nov–3 Des 2026 di Alfagift",
-      "source": "Alfagift",
-      "url": "https://blog.alfagift.id/promo-muraah-bangett/",
-      "kind": "news",
-      "published": "2026-11-26"
     }
   ]
 }
