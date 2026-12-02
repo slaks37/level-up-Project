@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-01",
+  "date": "2026-12-03",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -12,22 +12,6 @@
       "kind": "promo",
       "start": "2026-11-26",
       "end": "2026-12-09"
-    },
-    {
-      "title": "Paling Murah",
-      "source": "Indomaret",
-      "url": "https://www.indomaret.co.id/promosi/",
-      "kind": "promo",
-      "start": "2026-11-26",
-      "end": "2026-12-02"
-    },
-    {
-      "title": "Hemat Minggu Ini",
-      "source": "Indomaret",
-      "url": "https://www.indomaret.co.id/promosi/",
-      "kind": "promo",
-      "start": "2026-11-26",
-      "end": "2026-12-02"
     },
     {
       "title": "Tebus Heboh",
@@ -54,12 +38,38 @@
       "end": "2026-12-09"
     },
     {
-      "title": "Harga Khusus Member",
-      "source": "Indomaret",
-      "url": "https://www.indomaret.co.id/promosi/",
+      "title": "Promo Homecare Alfagift November: Belanja Rp75 Ribu, Dapatkan Cashback Rp10 Ribu!",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/promo-homecare-alfagift-november/",
+      "kind": "news",
+      "published": "2026-12-02"
+    },
+    {
+      "title": "Personal Care Fair Alfamart 1–15 Desember 2026: Daftar Produk & Harga Promo",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/personal-care-fair-alfamart/",
       "kind": "promo",
-      "start": "2026-11-26",
-      "end": "2026-12-02"
+      "published": "2026-12-02",
+      "start": "2026-12-01",
+      "end": "2026-12-15"
+    },
+    {
+      "title": "Promo Gantung Alfamart 1–7 Desember 2026: Daftar Produk & Harga Hemat",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/katalog-promo-gantung-alfamart/",
+      "kind": "promo",
+      "published": "2026-12-02",
+      "start": "2026-12-01",
+      "end": "2026-12-07"
+    },
+    {
+      "title": "Promo Murah Sejagat Alfagift 1–7 Desember: Daftar Produk & Harga Hemat",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/katalog-promo-murah-sejagat-alfamart/",
+      "kind": "promo",
+      "published": "2026-12-02",
+      "start": "2026-12-01",
+      "end": "2026-12-07"
     }
   ]
 }
