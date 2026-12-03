@@ -2,6 +2,7 @@ import { assignableAdminRoles, type AdminRole, type AssignableAdminRole } from '
 import { initializeApp, getApps, deleteApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
+  connectAuthEmulator,
   GoogleAuthProvider,
   signInWithPopup,
   signInWithCredential,
@@ -19,6 +20,7 @@ import {
 } from 'firebase/auth';
 import {
   initializeFirestore,
+  connectFirestoreEmulator,
   getFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
@@ -134,6 +136,15 @@ export async function initFirebaseFromConfig(
       firestoreDb = getFirestore(firebaseApp);
     }
 
+    if (import.meta.env.DEV && target.projectId.startsWith('demo-')) {
+      if (import.meta.env.VITE_LOCAL_AUTH_EMULATOR) {
+        connectAuthEmulator(firebaseAuth, 'http://' + import.meta.env.VITE_LOCAL_AUTH_EMULATOR, { disableWarnings:true });
+      }
+      if (import.meta.env.VITE_LOCAL_FIRESTORE_EMULATOR) {
+        const [host,port] = import.meta.env.VITE_LOCAL_FIRESTORE_EMULATOR.split(':');
+        connectFirestoreEmulator(firestoreDb, host, Number(port));
+      }
+    }
     activeConfigKey = key;
     getRedirectResult(firebaseAuth).catch(() => {});
     return true;
@@ -146,6 +157,8 @@ export async function initFirebaseFromConfig(
     return false;
   }
 }
+
+export const getPlayerFirestore = () => firestoreDb;
 
 export function subscribeAuth(callback: (user: User | null) => void): Unsubscribe {
   if (!firebaseAuth) {
