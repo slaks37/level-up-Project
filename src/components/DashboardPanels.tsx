@@ -510,6 +510,7 @@ export const DreamRoadmapPanel: React.FC<{
 // =========================================================================
 export const DailyTasksPanel: React.FC<{
   player: PlayerProfile;
+  gymFulfilled?: ReadonlySet<string>;
   lang: Language;
   filter: QuestFilter;
   coinConfig?: CoinEconomyConfig;
@@ -524,6 +525,7 @@ export const DailyTasksPanel: React.FC<{
   onOpenCompleteDay: () => void;
 }> = ({
   player,
+  gymFulfilled,
   lang,
   filter,
   coinConfig = DEFAULT_COIN_ECONOMY,
@@ -821,12 +823,15 @@ export const DailyTasksPanel: React.FC<{
                         })()}
                       </div>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
+                        {gymFulfilled?.has(q.id)
+                          ? <span className="text-[10px] font-semibold text-emerald-800">{lang === 'id' ? 'Dari sesi Gym' : 'From Gym session'}</span>
+                          : <>
                         <span className="font-mono text-[9px] font-bold text-sky-700">
                           +{q.exp} EXP
                         </span>
                         <span className="font-mono text-[9px] font-bold text-amber-700">
                           +{q.category === 'FITNESS' ? coinConfig.pointPerWorkout : coinConfig.pointPerTask} {coinConfig.coinSymbol}
-                        </span>
+                        </span></>}
                         <button
                           type="button"
                           onClick={() => onDeleteQuest(q.id)}

@@ -1,3 +1,4 @@
+import { equipmentNames, exercises, locationGear, type GymLocation } from '../data/exercises';
 import { useEffect, useRef, useState } from 'react';
 import { Briefcase, CalendarDays, Dumbbell, Flame, UserRound } from 'lucide-react';
 import type { CareerProfile, CoinEconomyConfig, GymProfile, Language, PlayerProfile, Quest } from '../types';
@@ -7,9 +8,9 @@ import { DEFAULT_COIN_ECONOMY, getEffectiveStreak } from '../engine/science';
 import { calendarOAuthEnabled, importCalendarFile, connectCalendar, fetchCalendarEvents, prepareGoogleOAuth, revokeCalendarToken, type CalendarEvent } from '../services/googleCalendar';
 import { ModalShell } from './Modals';
 
-const field = 'block w-full rounded border border-slate-300 bg-white px-2.5 py-2 text-sm';
+const field = 'block min-h-11 w-full rounded border border-slate-300 bg-white px-2.5 py-2 text-sm';
 const actionButton = 'rounded border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs font-bold text-sky-900 hover:bg-sky-100 disabled:opacity-50';
-const saveButton = 'rounded bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-sky-800';
+const saveButton = 'min-h-11 rounded bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-sky-800';
 
 export function CareerFields({ value, onChange, lang, includeProject = true }: {
   value: CareerProfile; onChange: (value: CareerProfile) => void; lang: Language; includeProject?: boolean;
@@ -44,29 +45,62 @@ export function CareerFields({ value, onChange, lang, includeProject = true }: {
   </div>;
 }
 
-export function GymFields({ value, onChange, lang }: {
-  value: GymProfile; onChange: (value: GymProfile) => void; lang: Language;
+export function GymFields({ value, onChange, lang, allowWeightGoal = true }: {
+  value: GymProfile; onChange: (value: GymProfile) => void; lang: Language; allowWeightGoal?: boolean;
 }) {
   const id = lang === 'id';
+  const location = value.location ?? (value.equipment === 'gym' ? 'gym' : 'home');
+  const days = id ? ['Min','Sen','Sel','Rab','Kam','Jum','Sab'] : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   return <div className="grid gap-2 sm:grid-cols-2">
     <label className="space-y-1 text-xs font-semibold">{id ? 'Tujuan latihan' : 'Training goal'}
-      <select className={field} value={value.goal} onChange={(e) => onChange({ ...value, goal: e.target.value as GymProfile['goal'] })}>
+      <select className={field} aria-label={id ? 'Tujuan latihan' : 'Training goal'} value={value.goal} onChange={(e) => onChange({ ...value, goal: e.target.value as GymProfile['goal'] })}>
         <option value="general">{id ? 'Aktif dan bugar' : 'General fitness'}</option><option value="strength">{id ? 'Lebih kuat' : 'Strength'}</option><option value="endurance">{id ? 'Daya tahan' : 'Endurance'}</option>
+        <option value="muscle">{id ? 'Pengembangan otot' : 'Muscle development'}</option><option value="mobility">{id ? 'Mobilitas' : 'Mobility'}</option>
+        {allowWeightGoal && <option value="weight">{id ? 'Pengelolaan berat badan' : 'Weight management'}</option>}
+        <option value="lifestyle">{id ? 'Gaya hidup aktif' : 'Healthy lifestyle'}</option><option value="custom">{id ? 'Tujuan sendiri' : 'Custom goal'}</option>
       </select>
     </label>
+    {value.goal === 'custom' && <label className="space-y-1 text-xs font-semibold">{id ? 'Tujuan pribadi' : 'Personal goal'}
+      <input className={field} maxLength={120} value={value.customGoal || ''} onChange={e=>onChange({...value,customGoal:e.target.value})}/>
+    </label>}
     <label className="space-y-1 text-xs font-semibold">{id ? 'Pengalaman' : 'Experience'}
       <select className={field} value={value.level} onChange={(e) => onChange({ ...value, level: e.target.value as GymProfile['level'] })}>
         <option value="beginner">{id ? 'Baru mulai' : 'Beginner'}</option><option value="regular">{id ? 'Sudah rutin' : 'Train regularly'}</option>
       </select>
     </label>
     <label className="space-y-1 text-xs font-semibold">{id ? 'Tempat latihan' : 'Training location'}
-      <select className={field} value={value.equipment} onChange={(e) => onChange({ ...value, equipment: e.target.value as GymProfile['equipment'] })}>
-        <option value="home">{id ? 'Rumah, alat minimal' : 'Home, minimal equipment'}</option><option value="gym">Gym</option>
+      <select className={field} aria-label={id ? 'Tempat latihan' : 'Training location'} value={location} onChange={e=>onChange({...value,location:e.target.value as GymLocation,equipment:e.target.value==='gym'?'gym':'home',availableGear:[]})}>
+        <option value="home">{id ? 'Rumah tanpa alat' : 'Home without equipment'}</option>
+        <option value="equipped">{id ? 'Rumah dengan alat' : 'Home with equipment'}</option>
+        <option value="gym">Gym</option><option value="outdoor">{id ? 'Luar ruangan' : 'Outdoors'}</option>
       </select>
     </label>
     <label className="space-y-1 text-xs font-semibold">{id ? 'Target hari aktif per minggu' : 'Active days per week'}
       <select className={field} value={value.days} onChange={(e) => onChange({ ...value, days: Number(e.target.value) })}>
         {[1, 2, 3, 4, 5].map((day) => <option key={day}>{day}</option>)}
+      </select>
+    </label>
+    <label className="space-y-1 text-xs font-semibold">{id ? 'Menit per sesi' : 'Minutes per session'}
+      <input className={field} type="number" min={10} max={90} value={value.sessionMinutes ?? 25} onChange={e=>onChange({...value,sessionMinutes:Math.min(90,Math.max(10,Number(e.target.value)))})}/>
+    </label>
+    <fieldset className="space-y-1 sm:col-span-2">
+      <legend className="text-xs font-semibold">{id ? 'Hari yang tersedia' : 'Available weekdays'}</legend>
+      <div className="flex flex-wrap gap-2">{days.map((day,index)=><label key={day} className="flex min-h-10 items-center gap-1 text-xs">
+        <input type="checkbox" checked={value.trainingWeekdays?.includes(index)??false}
+          onChange={e=>onChange({...value,trainingWeekdays:e.target.checked?[...(value.trainingWeekdays||[]),index]:(value.trainingWeekdays||[]).filter(item=>item!==index)})}/>{day}
+      </label>)}</div>
+    </fieldset>
+    <fieldset className="space-y-1 sm:col-span-2">
+      <legend className="text-xs font-semibold">{id ? 'Alat yang tersedia' : 'Available equipment'}</legend>
+      <div className="flex flex-wrap gap-2">{locationGear[location].filter(gear=>gear!=='none').map(gear=><label key={gear} className="flex min-h-10 items-center gap-1 text-xs">
+        <input type="checkbox" checked={value.availableGear?.includes(gear)??false}
+          onChange={e=>onChange({...value,availableGear:e.target.checked?[...(value.availableGear||[]),gear]:(value.availableGear||[]).filter(item=>item!==gear)})}/>{equipmentNames[gear][id?0:1]}
+      </label>)}</div>
+    </fieldset>
+    <label className="space-y-1 text-xs font-semibold sm:col-span-2">{id ? 'Latihan favorit (opsional)' : 'Preferred exercise (optional)'}
+      <select className={field} value={value.preferredExercises?.[0] ?? ''} onChange={e=>onChange({...value,preferredExercises:e.target.value?[e.target.value]:[]})}>
+        <option value="">{id ? 'Tanpa preferensi' : 'No preference'}</option>{exercises.filter(item=>locationGear[location].includes(item.gear)).map(item=>
+          <option key={item.id} value={item.id}>{item.name[lang]}</option>)}
       </select>
     </label>
     <label className="space-y-1 text-xs font-semibold sm:col-span-2">{id ? 'Gerakan yang perlu dihindari (bila ada)' : 'Movements to avoid (if any)'}
@@ -101,7 +135,7 @@ export function CoachSetupModal({ section, player, lang, onSave, onClose }: {
           <input className={field} required maxLength={160} value={profession} onChange={(e) => setProfession(e.target.value)} />
         </label>
         <CareerFields value={career} onChange={setCareer} lang={lang} />
-      </> : <GymFields value={gym} onChange={setGym} lang={lang} />}
+      </> : <GymFields value={gym} onChange={setGym} lang={lang} allowWeightGoal={player.age >= 18} />}
       <div className="flex justify-end"><button type="submit" className={saveButton}>{id ? 'Simpan profil' : 'Save profile'}</button></div>
     </form>
   </ModalShell>;

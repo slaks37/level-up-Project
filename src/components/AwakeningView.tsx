@@ -445,7 +445,7 @@ export const AwakeningView: React.FC<AwakeningViewProps> = ({
               </fieldset>
               <fieldset className="space-y-3 rounded border border-slate-200 p-3">
                 <legend className="px-1 text-xs font-bold">{lang === 'id' ? 'Profil latihan' : 'Workout profile'}</legend>
-                <GymFields lang={lang} value={gym} onChange={setGym} />
+                <GymFields lang={lang} value={gym} onChange={setGym} allowWeightGoal={age >= 18} />
               </fieldset>
               <button
                 type="submit"
