@@ -24,7 +24,9 @@ import type {
   QuestUnitType,
   WorkoutFeedback,
 } from '../types';
-import { computeScientificStatGains, DEFAULT_COIN_ECONOMY } from '../engine/science';
+import { tr } from '../data/i18n';
+import { activityMessage } from '../data/journeyCopy';
+import { computeScientificStatGains, DEFAULT_COIN_ECONOMY, getTodayDateKey } from '../engine/science';
 
 export const ModalShell: React.FC<{
   title: string;
@@ -95,15 +97,15 @@ export const CompleteQuestModal: React.FC<{
         : 'Light / Warm-up'
       : rpe <= 8
         ? lang === 'id'
-          ? 'Fokus Optimal (Ideal)'
-          : 'Optimal Focus (Sweet Spot)'
+          ? 'Terasa menantang'
+          : 'Feels challenging'
         : lang === 'id'
-          ? 'Maksimal / Intensif'
-          : 'Peak / All-Out Effort';
+          ? 'Terasa sangat berat'
+          : 'Feels very hard';
 
   return (
     <ModalShell
-      title={lang === 'id' ? 'VERIFIKASI TUGAS SELESAI' : 'VERIFY COMPLETED TASK'}
+      title={lang === 'id' ? 'Catat pencapaianmu' : 'Log your accomplishment'}
       icon={<CheckCircle2 className="w-4 h-4 text-emerald-600" />}
       onClose={onClose}
     >
@@ -176,16 +178,11 @@ export const CompleteQuestModal: React.FC<{
 
         <div className="p-3 rounded bg-emerald-50 border border-emerald-200 space-y-1.5 text-xs">
           <div className="flex justify-between font-mono text-[11px] font-bold text-emerald-900">
-            <span>{lang === 'id' ? 'PREDIKSI HADIAH:' : 'REWARD PREVIEW:'}</span>
+            <span>{lang === 'id' ? 'Perkiraan poin aplikasi' : 'Estimated in-app points'}</span>
             <span>
               +{preview.goldEarned} {coinConfig.coinSymbol} • +{preview.expEarned} EXP
             </span>
           </div>
-          <p className="text-[10px] font-semibold text-orange-800">
-            🔥 {fitness
-              ? (id ? 'Menjaga Streak Harian & Streak Workout hari ini' : 'Updates today’s Daily Streak & Workout Streak')
-              : (id ? 'Menjaga Streak Harian & Streak Tugas hari ini' : 'Updates today’s Daily Streak & Task Streak')}
-          </p>
           <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
             {preview.gains.str > 0 && (
               <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">
@@ -214,7 +211,7 @@ export const CompleteQuestModal: React.FC<{
             )}
           </div>
           <p className="text-[10px] text-emerald-700 font-mono">
-            Effort: {preview.intensityFactor}x • Log: +
+            {id ? 'Pengali poin' : 'Points multiplier'} {preview.intensityFactor}x · {id ? 'Durasi tercatat' : 'Duration logged'} +
             {preview.loggedMinutes}m
           </p>
         </div>
@@ -224,7 +221,7 @@ export const CompleteQuestModal: React.FC<{
           disabled={fitness && (!fatigue || !pain || (actual <= 0 && pain !== 'yes'))}
           className="disabled:opacity-50 w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-hud font-bold text-xs uppercase tracking-wider btn-anime"
         >
-          {fitness && actual <= 0 ? (id ? 'SIMPAN CATATAN LATIHAN' : 'SAVE WORKOUT NOTES') : (id ? 'KONFIRMASI & KLAIM PROGRES' : 'CONFIRM & CLAIM PROGRESS')}
+          {fitness && actual <= 0 ? (id ? 'SIMPAN CATATAN LATIHAN' : 'SAVE WORKOUT NOTES') : (id ? 'Simpan progres' : 'Save progress')}
         </button>
       </form>
     </ModalShell>
@@ -239,8 +236,8 @@ export const ScienceModal: React.FC<{ lang: Language; onClose: () => void }> = (
   <ModalShell
     title={
       lang === 'id'
-        ? 'DASAR JURNAL ILMIAH & RUMUS ANTI-BIAS'
-        : 'PEER-REVIEWED FORMULAS & ANTI-BIAS LOGIC'
+        ? 'Cara catatan dan poin digunakan'
+        : 'How we use your logs and points'
     }
     icon={<BookOpenCheck className="w-4 h-4 text-sky-600" />}
     onClose={onClose}
@@ -263,20 +260,14 @@ export const ScienceModal: React.FC<{ lang: Language; onClose: () => void }> = (
       </div>
       <div className="p-3 rounded bg-slate-50 border border-slate-200">
         <p className="font-bold text-slate-900">
-          3. {lang === 'id' ? 'Beban Latihan Fisik & Deliberate Practice' : 'Training Load & Deliberate Practice'}
+          3. {lang === 'id' ? 'Progres dalam permainan' : 'In-app progression'}
         </p>
-        <p className="text-slate-600 mt-1">
-          • <strong>Schoenfeld et al. (2017):</strong>{' '}
-          {lang === 'id'
-            ? 'Kenaikan STR & VIT dihitung dari volume repetisi, proporsi berat badan, dan tingkat usaha (RPE).'
-            : 'STR & VIT growth scale with repetition volume, body weight load, and effort (RPE).'}
-        </p>
-        <p className="text-slate-600">
-          • <strong>Ericsson et al. (1993) & Dunlosky et al. (2013):</strong>{' '}
-          {lang === 'id'
-            ? 'Kenaikan INT, AGI & pembentukan skill otomatis dihitung dari durasi fokus mendalam dan pengulangan rutin (≥ 3 sesi atau ≥ 120 menit).'
-            : 'INT, AGI & automatic permanent skills develop through deliberate focused sessions (≥ 3 sessions or ≥ 120 mins).'}
-        </p>
+        <p className="mt-1 text-slate-600">{lang === 'id'
+          ? 'Set, repetisi, durasi, dan tingkat usaha membantu aplikasi menghitung poin permainan. Gunakan angka ini untuk melihat aktivitas yang kamu catat.'
+          : 'Sets, reps, time, and effort help the app calculate game points. Use them to review the activity you have logged.'}</p>
+        <p className="mt-1 text-slate-600">{lang === 'id'
+          ? 'Praktik berulang dapat masuk koleksi keterampilan. Bukti dan ulasan mentor punya status tersendiri.'
+          : 'Repeated practice can appear in your skills collection. Evidence and mentor review have separate statuses.'}</p>
       </div>
     </div>
   </ModalShell>
@@ -553,7 +544,7 @@ export const AddQuestModal: React.FC<{
 
   return (
     <ModalShell
-      title={lang === 'id' ? 'TAMBAH TUGAS HARIAN BARU' : 'ADD NEW DAILY TASK'}
+      title={lang === 'id' ? 'Tambah aktivitas' : 'Add activity'}
       icon={<PlusCircle className="w-4 h-4 text-sky-600" />}
       onClose={onClose}
     >
@@ -581,7 +572,7 @@ export const AddQuestModal: React.FC<{
       >
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">
-            {lang === 'id' ? 'Nama Tugas' : 'Task Title'}
+            {lang === 'id' ? 'Nama aktivitas' : 'Activity name'}
           </label>
           <input
             type="text"
@@ -678,7 +669,7 @@ export const AddQuestModal: React.FC<{
           type="submit"
           className="w-full py-2.5 bg-slate-900 hover:bg-sky-700 text-white font-hud font-bold text-xs uppercase btn-anime"
         >
-          {lang === 'id' ? 'SIMPAN TUGAS' : 'SAVE TASK'}
+          {lang === 'id' ? 'Simpan aktivitas' : 'Save activity'}
         </button>
       </form>
     </ModalShell>
@@ -842,22 +833,23 @@ export const CompleteDayModal: React.FC<{
 }> = ({ player, recentLogs, lang, coinConfig = DEFAULT_COIN_ECONOMY, onConfirmCompleteDay, onClose }) => {
   const completedCount = player.quests.filter((q) => q.completed).length;
   const totalCount = player.quests.length;
-  const qualifiesBonus = completedCount >= 1;
   const totalMinutes =
     player.dailyDurationLog.study +
     player.dailyDurationLog.work +
     player.dailyDurationLog.fitness;
   const symbol = coinConfig.coinSymbol || 'KOIN';
+  const offerBonus = completedCount > 0 && coinConfig.pointPerDayClear > 0 &&
+    !recentLogs.some((log) => log.dateKey === getTodayDateKey() && log.goldEarned > 0);
 
   return (
     <ModalShell
-      title={lang === 'id' ? 'REKAP & TUTUP HARI INI' : 'DAILY SUMMARY & COMPLETE DAY'}
+      title={lang === 'id' ? 'Refleksi hari ini' : 'Reflect on today'}
       icon={<Sun className="w-4 h-4 text-emerald-600" />}
       onClose={onClose}
     >
       <div className="p-3 rounded bg-slate-50 border border-slate-200 space-y-2 text-xs">
         <div className="flex justify-between font-bold text-slate-800">
-          <span>{lang === 'id' ? 'Tugas Tuntas Hari Ini:' : 'Tasks Completed Today:'}</span>
+          <span>{lang === 'id' ? 'Pencapaian hari ini' : 'Today’s accomplishments'}</span>
           <span className="font-mono text-emerald-700">
             {completedCount} / {totalCount}
           </span>
@@ -877,13 +869,16 @@ export const CompleteDayModal: React.FC<{
           </div>
         </div>
         <p className="text-[11px] text-slate-600">
-          {qualifiesBonus
-            ? lang === 'id'
-              ? `Mantap! Total ${totalMinutes} menit tercatat. Menutup hari ini menyimpan rekap harian, memberikan +${coinConfig.pointPerDayClear} ${symbol}, dan menyegarkan daftar tugas untuk besok.`
-              : `Awesome! ${totalMinutes} mins logged. Completing the day saves your daily log, grants +${coinConfig.pointPerDayClear} ${symbol}, and refreshes daily tasks for tomorrow.`
-            : lang === 'id'
-              ? `Selesaikan minimal 1 tugas atau workout untuk mendapatkan +${coinConfig.pointPerDayClear} ${symbol} & menjaga streak. Kamu tetap bisa menyegarkan tugas hari ini sekarang.`
-              : `Complete at least 1 task or workout to earn +${coinConfig.pointPerDayClear} ${symbol} & keep your streak. You can still refresh today’s task board now.`}
+          {tr(lang, activityMessage(completedCount, totalCount))}{' '}
+          {lang === 'id'
+            ? `Total ${totalMinutes} menit tercatat. Menyimpan rekap juga menyegarkan status aktivitas di daftar.`
+            : `${totalMinutes} minutes logged. Saving this summary also refreshes your activity list.`}
+        </p>
+        {offerBonus && <p className="text-[11px] text-slate-600">{lang === 'id'
+          ? `Bonus rekap +${Math.round(coinConfig.pointPerDayClear)} ${symbol} tersedia.`
+          : `A summary bonus of +${Math.round(coinConfig.pointPerDayClear)} ${symbol} is available.`}</p>}
+        <p className="text-[11px] text-slate-600">
+          {lang === 'id' ? 'Kamu bisa kembali untuk meninjau daftar sebelum menyimpan.' : 'You can go back and review the list before saving.'}
         </p>
       </div>
 
@@ -923,7 +918,7 @@ export const CompleteDayModal: React.FC<{
           onClick={onConfirmCompleteDay}
           className="px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-hud font-bold text-xs uppercase btn-anime"
         >
-          {lang === 'id' ? 'SIMPAN LOG & MULAI HARI BARU' : 'SAVE LOG & START NEXT DAY'}
+          {lang === 'id' ? 'Simpan perjalanan hari ini' : 'Save today’s journey'}
         </button>
       </div>
     </ModalShell>

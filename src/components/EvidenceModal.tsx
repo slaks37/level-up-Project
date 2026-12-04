@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { tr } from '../data/i18n';
 import { CheckCircle2, FileCheck2, Link2, ShieldCheck } from 'lucide-react';
 import type { Language } from '../types';
 import { ModalShell } from './Modals';
@@ -18,7 +19,7 @@ interface EvidenceModalProps {
   defaultTargetId?: string;
   defaultTitle?: string;
   existingEvidence: EvidenceRecord[];
-  onSubmitEvidence: (record: EvidenceRecord) => Promise<void> | void;
+  onSubmitEvidence: (record: EvidenceRecord) => Promise<boolean> | boolean;
   onClose: () => void;
 }
 
@@ -66,8 +67,8 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
         artifactUrl,
         submitNow,
       });
-      await onSubmitEvidence(record);
-      onClose();
+      const saved = await onSubmitEvidence(record);
+      if (saved !== false) onClose();
     } finally {
       setSaving(false);
     }
@@ -75,18 +76,19 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
 
   return (
     <ModalShell
-      title={id ? 'EVIDENCE VAULT · BUKTI NYATA & PORTOFOLIO' : 'EVIDENCE VAULT · REAL-WORLD PROOF'}
+      title={id ? 'Catat karya dan bukti belajar' : 'Record work and learning evidence'}
       icon={<FileCheck2 className="w-4 h-4 text-emerald-600" />}
       maxWidth="max-w-xl"
       onClose={onClose}
     >
       <div className="space-y-3 text-xs">
+        {related.length === 0 && <p className="text-slate-700">{tr(lang, 'emptyPortfolio')}</p>}
         <div className="rounded border border-emerald-200 bg-emerald-50 p-2.5 text-emerald-950 flex items-start gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
           <p>
             {id
-              ? 'Kompetensi dan Business Level hanya naik dari bukti nyata yang diverifikasi — bukan dari EXP harian atau asumsi AI. Status awal adalah Draft atau Terkirim (Menunggu Tinjauan Mentor).'
-              : 'Competency and Business Levels advance strictly from verified real-world evidence — never from EXP or AI assumptions. Submitted entries enter Mentor review.'}
+              ? 'Kemajuan dari aktivitas tercatat sebagai EXP. Karya dan bukti belajar punya status sendiri. Kamu bisa menyimpannya sebagai draf atau mengirimkannya untuk ditinjau.'
+              : 'Daily activity earns EXP. Work and learning evidence have their own statuses. Save a draft or submit it for review.'}
           </p>
         </div>
 
@@ -106,7 +108,7 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
             </select>
           </label>
           <label className="block space-y-1 font-bold text-slate-700">
-            <span>{id ? 'Jenis Bukti Nyata' : 'Evidence Kind'}</span>
+            <span>{id ? 'Jenis karya atau pencapaian' : 'Evidence Kind'}</span>
             <select
               value={evidenceKind}
               onChange={(e) => setEvidenceKind(e.target.value as EvidenceKind)}
@@ -122,7 +124,7 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
         </div>
 
         <label className="block space-y-1 font-bold text-slate-700">
-          <span>{id ? 'Judul Bukti / Capaian Nyata' : 'Evidence Title'}</span>
+          <span>{id ? 'Ceritakan pencapaianmu / Capaian Nyata' : 'Describe your accomplishment'}</span>
           <input
             type="text"
             maxLength={140}
@@ -196,7 +198,7 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
             className="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-hud font-bold uppercase flex items-center gap-1.5 disabled:opacity-50"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>{id ? 'Kirim ke Mentor / Portofolio' : 'Submit for Review'}</span>
+            <span>{id ? 'Kirim bukti untuk ditinjau' : 'Submit for Review'}</span>
           </button>
         </div>
       </div>

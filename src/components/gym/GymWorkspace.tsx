@@ -447,8 +447,8 @@ export function GymWorkspace({ player, evidence, lang, journal, data, onEditProf
     {data.draft ? <h1 className="font-hud text-lg font-bold text-slate-900">{local(lang,'Gym · Latihan aktif','Gym · Active workout')}</h1> :
     <section className="overflow-hidden rounded-xl border border-sky-900 bg-slate-950 p-5 text-white sm:p-7">
       <Dumbbell className="mb-2 size-7 text-sky-300" aria-hidden="true"/>
-      <h1 className="font-hud text-3xl font-bold">{local(lang,'Gym & Pengembangan Fisik','Gym & Physical Development')}</h1>
-      <p className="mt-1 text-sm text-slate-300">{local(lang,'Atur latihan, catat setiap set, dan lihat perkembanganmu.','Plan your workouts, log each set, and follow your progress.')}</p>
+      <h1 className="font-hud text-3xl font-bold">{local(lang,'Gym & Kesehatan','Gym & Wellness')}</h1>
+      <p className="mt-1 text-sm text-slate-300">{local(lang,'Sedikit lebih kuat setiap hari. Catat set dan repetisi, lalu sesuaikan latihan dengan perasaan tubuhmu.','A little stronger every day. Log sets and reps, then adjust your training to how your body feels.')}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {!profile ? <button className={primary} type="button" onClick={onEditProfile}>{local(lang,'Isi profil latihan','Set up workout profile')}</button> :
           <><button className={primary} type="button" onClick={()=>data.draft?setTab('overview'):template&&start(template)} disabled={!data.draft && (!canStart || !template?.targets.length)}>
@@ -474,13 +474,13 @@ export function GymWorkspace({ player, evidence, lang, journal, data, onEditProf
     {!data.draft && tab==='overview' && <>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
-          [local(lang,'Rank fisik','Physical rank'),progress.rank+' · '+progress.xp+' EXP',Trophy],
+          [local(lang,'Level Gym di aplikasi','In-app Gym level'),progress.rank+' · '+progress.xp+' EXP',Trophy],
           [local(lang,'Target minggu ini','Weekly target'),(readiness?.activeDays??0)+' / '+(readiness?.weekly??0),ListChecks],
-          [local(lang,'Sesi Gym yang dimuat','Gym sessions loaded'),records.length,History],
-          [local(lang,'Streak latihan','Workout streak'),recentStreak,Flame],
+          [local(lang,'Sesi Gym tercatat','Logged Gym sessions'),records.length,History],
+          [local(lang,'Konsistensi latihan','Training consistency'),recentStreak,Flame],
           [local(lang,'Durasi minggu ini','Gym time this week'),clock(recent.reduce((a,row)=>a+row.durationSeconds,0)),Timer],
           [local(lang,'Rekor pribadi','Personal records'),personal.size,Trophy],
-          [local(lang,'STR · VIT · AGI','STR · VIT · AGI'),[player.stats.str,player.stats.vit,player.stats.agi].map(n=>Math.round(n)).join(' · '),Activity],
+          [local(lang,'STR · VIT · AGI (game)','STR · VIT · AGI (game)'),[player.stats.str,player.stats.vit,player.stats.agi].map(n=>Math.round(n)).join(' · '),Activity],
           [local(lang,'Pencapaian Gym','Gym achievements'),progress.achievements.length,Trophy],
         ].map(([label,value,Icon])=>{const MetricIcon=Icon as typeof Dumbbell;return <div key={String(label)} className={panel}>
           <MetricIcon aria-hidden="true" className="mb-2 size-4 text-sky-800"/><p className="text-xs text-slate-600">{String(label)}</p><strong className="font-hud text-lg">{String(value)}</strong>
@@ -489,6 +489,7 @@ export function GymWorkspace({ player, evidence, lang, journal, data, onEditProf
       {profile && <section className={panel+' space-y-2'}>
         <h2 className={sectionHeading}>{local(lang,'Latihan yang disarankan','Recommended workout')}</h2>
         <p className="text-sm text-slate-700">{readiness?.readinessText}</p>
+        {evidence.status === 'rest' && <p className="text-sm text-slate-700">{local(lang,'Hari istirahat juga bagian dari perjalanan kesehatanmu.','Rest days are part of caring for your health.')}</p> }
         {plannedThisWeek.length>0 && <p className="text-sm text-slate-600">{local(lang,'Jadwal','Schedule')} · {plannedThisWeek.map(day=>weekdays[day]).join(', ')} ·
           {' '}{adherence}/{plannedThisWeek.length} {local(lang,'hari terjadwal sudah latihan','scheduled days trained')}.</p>}
         <ul className="flex flex-wrap gap-2">{program?.targets.map(item=><li key={item.exerciseId} className="rounded bg-sky-50 px-2 py-1 text-xs">{exerciseById.get(item.exerciseId)?.name[lang]}</li>)}</ul>

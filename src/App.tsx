@@ -37,6 +37,8 @@ import {
   setSfxMuted,
   type CreateProfileInput,
 } from './engine/science';
+import { tr } from './data/i18n';
+import { activityMessage } from './data/journeyCopy';
 import { buildUserTelemetrySummary } from './engine/analytics';
 import {
   loadAIConfig,
@@ -191,6 +193,7 @@ export default function App() {
   const isDedicatedAdminHost = window.location.hostname === ADMIN_HOST;
   const isPublicHost = window.location.hostname === PUBLIC_HOST;
   const [lang, setLang] = useState<Language>(() => loadSavedLanguage());
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const [player, setPlayer] = useState<PlayerProfile | null>(() =>
     loadLocalPlayer(loadSavedLanguage())
   );
@@ -562,7 +565,6 @@ export default function App() {
   const handleChangeLang = (nextLang: Language) => {
     setLang(nextLang);
     saveLanguage(nextLang);
-    document.documentElement.lang = nextLang;
     playSFX('click');
     if (player) {
       const updatedBio = calculateBiometrics(
@@ -614,7 +616,7 @@ export default function App() {
       );
     } catch {
       if (!silent && breakdownRequest.current === request && playerRef.current?.goal === profile.goal && cloudUserRef.current?.uid === uid) {
-        notify(lang === 'id' ? 'Langkah dari aplikasi siap dipakai. Rancangan detail otomatis sedang belum bisa dijalankan.' : 'Your local steps are ready. Automatic breakdown is currently unavailable.', 'info');
+        notify(lang === 'id' ? 'Agnes belum tersedia. Kamu bisa mulai dari langkah yang ada di Peta Impian.' : 'Agnes is unavailable right now. You can start with a step already on your Dream Map.', 'info');
       }
     } finally {
       if (breakdownRequest.current === request) setIsGeneratingRoadmap(false);
@@ -740,34 +742,24 @@ export default function App() {
       }
 
       const streakNote = workoutStreakIncremented
-        ? (lang === 'id' ? ` • 🔥 Streak Workout ${nextPlayer.workoutStreak}h` : ` • 🔥 Workout Streak ${nextPlayer.workoutStreak}d`)
+        ? (lang === 'id' ? ` · Latihan rutin ${nextPlayer.workoutStreak} hari` : ` · ${nextPlayer.workoutStreak}-day training streak`)
         : taskStreakIncremented
-          ? (lang === 'id' ? ` • 🔥 Streak Tugas ${nextPlayer.taskStreak}h` : ` • 🔥 Task Streak ${nextPlayer.taskStreak}d`)
+          ? (lang === 'id' ? ` · Aktivitas rutin ${nextPlayer.taskStreak} hari` : ` · ${nextPlayer.taskStreak}-day activity streak`)
           : '';
-
-      if (levelsGained > 0) {
-        playSFX('levelup');
-        notify(
-          lang === 'id'
-            ? `LEVEL UP! Kamu naik ke Level ${nextPlayer.level}! (+${result.expEarned} EXP • +${result.goldEarned + levelUpGold} ${symbol})${streakNote}`
-            : `LEVEL UP! You reached Level ${nextPlayer.level}! (+${result.expEarned} EXP • +${result.goldEarned + levelUpGold} ${symbol})${streakNote}`,
-          'success'
-        );
-      } else {
-        playSFX('quest');
-        notify(
-          lang === 'id'
-            ? `${quest.category === 'FITNESS' ? 'Workout' : 'Tugas'} selesai! +${result.expEarned} EXP • +${result.goldEarned} ${symbol} (+${result.loggedMinutes}m)${streakNote}`
-            : `${quest.category === 'FITNESS' ? 'Workout' : 'Task'} complete! +${result.expEarned} EXP • +${result.goldEarned} ${symbol} (+${result.loggedMinutes}m)${streakNote}`,
-          'success'
-        );
-      }
+      const completed = nextPlayer.quests.filter((item) => item.completed).length;
+      const message = levelsGained > 0
+        ? `${tr(lang, 'levelUp')} Lv. ${nextPlayer.level}`
+        : completed > 0
+          ? tr(lang, activityMessage(completed, nextPlayer.quests.length))
+          : (lang === 'id' ? 'Aktivitas ditandai selesai.' : 'Activity marked complete.');
+      playSFX(levelsGained > 0 ? 'levelup' : 'quest');
+      notify(`${message} +${result.expEarned} EXP · +${result.goldEarned + levelUpGold} ${symbol}${streakNote}`, 'success');
 
       if (unlockedSkill) {
         notify(
           lang === 'id'
-            ? `SKILL PERMANEN TERBUKA: "${unlockedSkill}"!`
-            : `PERMANENT SKILL UNLOCKED: "${unlockedSkill}"!`,
+            ? `Praktik rutin tercatat untuk “${unlockedSkill}”.`
+            : `Regular practice logged for “${unlockedSkill}”.`,
           'success'
         );
       }
@@ -775,8 +767,8 @@ export default function App() {
       if (autoCompletedStepTitle) {
         notify(
           lang === 'id'
-            ? `Tahap Peta Impian tercapai: "${autoCompletedStepTitle}"${milestoneGold > 0 ? ` (+${milestoneGold} ${symbol})` : ''}!`
-            : `Dream Milestone achieved: "${autoCompletedStepTitle}"${milestoneGold > 0 ? ` (+${milestoneGold} ${symbol})` : ''}!`,
+            ? `Langkah di Peta Impian selesai: "${autoCompletedStepTitle}"${milestoneGold > 0 ? ` (+${milestoneGold} ${symbol})` : ''}!`
+            : `Dream Map step completed: "${autoCompletedStepTitle}"${milestoneGold > 0 ? ` (+${milestoneGold} ${symbol})` : ''}!`,
           'success'
         );
       }
@@ -933,10 +925,20 @@ export default function App() {
       ...dailyLogs.filter((l) => l.dateKey !== logEntry.dateKey),
     ].slice(0, 60);
     setDailyLogs(nextLogs);
-    saveLocalLogs(nextLogs, cloudUser?.uid);
+    const savedOnDevice = saveLocalLogs(nextLogs, cloudUser?.uid);
 
     if (cloudUser) {
-      void saveDailyLogToCloud(cloudUser.uid, logEntry).catch(() => {});
+      const uid = cloudUser.uid;
+      if (!savedOnDevice) notify(tr(lang, 'savingProgress'));
+      void saveDailyLogToCloud(uid, logEntry).then(() => {
+        if (!savedOnDevice && cloudUserRef.current?.uid === uid) notify(tr(lang, 'progressSaved'), 'success');
+      }).catch(() => {
+        if (cloudUserRef.current?.uid === uid) {
+          notify(savedOnDevice ? tr(lang, 'syncError') : tr(lang, 'progressSaveError'), 'warning');
+        }
+      });
+    } else if (!savedOnDevice) {
+      notify(tr(lang, 'progressSaveError'), 'warning');
     }
 
     const refreshedQuests = player.quests.filter((quest) => {
@@ -970,16 +972,10 @@ export default function App() {
     }
     setModal(null);
     playSFX('levelup');
-    notify(
-      bonusGold > 0
-        ? lang === 'id'
-          ? `Hari ditutup! 🔥 Streak ${nextStreak} hari (+${bonusGold} ${symbol}). Tugas siap untuk besok!`
-          : `Day complete! 🔥 ${nextStreak}-day streak (+${bonusGold} ${symbol}). Fresh tasks ready!`
-        : lang === 'id'
-          ? 'Log harian disimpan dan tugas disegarkan untuk sesi baru!'
-          : 'Daily log saved and tasks refreshed for a fresh start!',
-      'success'
-    );
+    if (savedOnDevice) {
+      const saved = tr(lang, 'progressSaved');
+      notify(bonusGold > 0 ? `${saved} +${bonusGold} ${symbol}` : saved, 'success');
+    }
   };
 
   const handleBuyReward = (rewardId: string) => {
@@ -1075,14 +1071,24 @@ export default function App() {
 
   const handleSubmitEvidence = async (record: EvidenceRecord) => {
     const uid = cloudUserRef.current?.uid;
-    setEvidenceList((prev) => {
-      const next = [record, ...prev.filter((item) => item.id !== record.id)].slice(0, 200);
-      saveLocalEvidence(next, uid);
-      return next;
-    });
     if (uid) {
-      await saveEvidenceRecordToCloud(uid, record).catch(() => {});
+      try {
+        await saveEvidenceRecordToCloud(uid, record);
+      } catch {
+        if (cloudUserRef.current?.uid === uid) {
+          notify(lang === 'id' ? 'Bukti belum dapat dikirim ke akun. Periksa koneksi dan coba lagi.' : 'Could not send evidence to your account. Check your connection and try again.', 'error');
+        }
+        return false;
+      }
+      if (cloudUserRef.current?.uid !== uid) return false;
     }
+    const next = [record, ...evidenceList.filter((item) => item.id !== record.id)].slice(0, 200);
+    const savedOnDevice = saveLocalEvidence(next, uid);
+    if (!uid && !savedOnDevice) {
+      notify(lang === 'id' ? 'Bukti belum tersimpan. Periksa penyimpanan perangkat dan coba lagi.' : 'Could not save the evidence. Check your device storage and try again.', 'error');
+      return false;
+    }
+    setEvidenceList(next);
     if (record.targetType === 'dream_step' && playerRef.current) {
       const cur = playerRef.current;
       commitPlayerChange({
@@ -1093,16 +1099,14 @@ export default function App() {
       });
     }
     playSFX('quest');
-    notify(
-      lang === 'id'
-        ? record.reviewStatus === 'submitted'
-          ? 'Bukti nyata terkirim ke Evidence Vault & antrean tinjauan Mentor!'
-          : 'Draft bukti disimpan ke Evidence Vault.'
-        : record.reviewStatus === 'submitted'
-          ? 'Real-world proof submitted to Evidence Vault & Mentor review queue!'
-          : 'Evidence draft saved.',
-      'success'
-    );
+    if (!uid) {
+      notify(lang === 'id' ? 'Bukti tersimpan di perangkat ini.' : 'Evidence was saved on this device.', 'success');
+    } else if (record.reviewStatus === 'submitted') {
+      notify(lang === 'id' ? 'Bukti terkirim dan menunggu tinjauan.' : 'Evidence was submitted and is waiting for review.', 'success');
+    } else {
+      notify(lang === 'id' ? 'Draf bukti tersimpan.' : 'Evidence draft saved.', 'success');
+    }
+    return true;
   };
 
   const handleSaveAwakeningV2 = (result: AwakeningV2Result) => {
@@ -1350,7 +1354,7 @@ export default function App() {
     const current = playerRef.current;
     if (!current || current.quests.length >= 100 || current.quests.some((item) => item.title === quest.title && item.category === quest.category && item.dreamStepId === quest.dreamStepId)) return;
     commitPlayerChange({ ...current, quests: [quest, ...current.quests] });
-    notify(lang === 'id' ? 'Ditambahkan ke tugas harian.' : 'Added to daily tasks.', 'success');
+    notify(lang === 'id' ? 'Ditambahkan ke Langkah Hari Ini.' : 'Added to your Daily Quest.', 'success');
   };
   const addMicroTask = (title: string, step?: DreamStep) => {
     const clean = title.trim().slice(0, 140);
@@ -1522,6 +1526,8 @@ export default function App() {
     !cloudUser &&
     (isAdminView || showAuthScreen);
 
+  const Content = shouldShowLandingHome ? 'div' : 'main';
+
   return (
     <div className="min-h-screen flex flex-col">
       {!shouldShowLandingHome && (
@@ -1554,7 +1560,7 @@ export default function App() {
         </div>
       )}
 
-      <main
+      <Content
         className={`flex-grow w-full mx-auto ${
           shouldShowLandingHome ? 'p-0' : 'max-w-7xl px-3 sm:px-6 py-4 sm:py-5'
         } ${
@@ -1645,8 +1651,8 @@ export default function App() {
           <section role="status" className="anime-panel mx-auto max-w-md space-y-3 p-5 text-center">
             <p className="font-bold">{syncStatus === 'error'
               ? (lang === 'id' ? 'Profil akun belum bisa dibuka' : 'Could not load your account profile')
-              : (lang === 'id' ? 'Memuat profil akunmu…' : 'Loading your account profile…')}</p>
-            <p className="text-xs text-slate-600">{lang === 'id'
+              : savingNewProfile ? tr(lang, 'savingProgress') : (lang === 'id' ? 'Memuat profil akunmu…' : 'Loading your account profile…')}</p>
+            <p className="text-xs text-slate-600">{syncStatus === 'error' ? tr(lang, 'syncError') : lang === 'id'
               ? 'Level Up mengambil data akun yang tersimpan sebelum menampilkan profil.'
               : 'Level Up checks your saved account data before opening the profile.'}</p>
             {syncStatus === 'error' && <button type="button" className="rounded bg-slate-900 px-3 py-2 text-xs text-white"
@@ -1894,7 +1900,7 @@ export default function App() {
             )}
           </section>
         )}
-      </main>
+      </Content>
 
       {/* MODALS */}
       {modal?.type === 'science' && (
@@ -2026,7 +2032,10 @@ export default function App() {
             }
             commitPlayerChange(next);
             setModal(null);
-            if (changed) void runTaskBreakdown(next, true);
+            if (changed) {
+              notify(tr(lang, dreamSteps.some((step) => step.archived) ? 'goalChanged' : 'goalDirectionChanged'), 'info');
+              void runTaskBreakdown(next, true);
+            }
           }}
           onClose={() => setModal(null)}
         />

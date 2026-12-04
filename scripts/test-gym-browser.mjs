@@ -54,11 +54,11 @@ try {
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.getByPlaceholder('Contoh: Raka / Sinta').fill('Gym Player QA');
-  await page.getByPlaceholder(/Punya kebun hidroponik/).fill('Menjaga konsistensi latihan mingguan');
-  await click(page,'MULAI PERJALANAN LEVEL-UP');
+  await page.getByLabel('3. Apa yang ingin kamu wujudkan?').fill('Menjaga konsistensi latihan mingguan');
+  await click(page,'Mulai Perjalananku');
   const check=page.getByRole('dialog');
   await check.getByRole('button',{name:'Nanti',exact:true}).click();
-  await page.getByRole('heading',{name:'Gym & Pengembangan Fisik'}).waitFor();
+  await page.getByRole('heading',{name:'Gym & Kesehatan'}).waitFor();
   await page.waitForURL('**/gym');
   await click(page,'Edit profil latihan');
   await check.getByLabel('Tujuan latihan',{exact:true}).selectOption('strength');
@@ -87,7 +87,7 @@ try {
   await click(page,'Mulai timer');
   assert.notEqual(await page.getByLabel('Sisa waktu jeda').textContent(),'00:00');
   await nav(page,'Impian');
-  await page.getByText('IMPIAN UTAMAMU:').waitFor();
+  await page.getByText('Hal yang ingin kamu wujudkan').waitFor();
   await nav(page,'Gym');
   await page.reload();
   await page.getByText('2 set tercatat').waitFor();
@@ -112,7 +112,7 @@ try {
   assert.equal((await getDoc(profileRef)).data().gold,gold);
   const desktop=await browser.newContext({viewport:{width:1366,height:950},timezoneId:'Asia/Jakarta',serviceWorkers:'block'});
   const second=await login(desktop,'en');
-  await second.getByRole('heading',{name:'Gym & Physical Development'}).waitFor();
+  await second.getByRole('heading',{name:'Gym & Wellness'}).waitFor();
   if (await second.getByRole('button',{name:'Later',exact:true}).isVisible()) await click(second,'Later');
   await click(second,'History');
   // Name originates from the Indonesian program, numeric set details remain accessible.

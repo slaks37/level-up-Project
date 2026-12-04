@@ -1,0 +1,27 @@
+@reference "../../index.css";
+
+.growth-wrap {
+  @apply mx-auto w-full max-w-7xl px-5 sm:px-8;
+}
+
+.growth-section {
+  @apply scroll-mt-20 py-14 sm:py-20;
+}
+
+.growth-heading {
+  font-family: "Chakra Petch", sans-serif;
+  @apply max-w-3xl text-3xl font-bold leading-[1.06] tracking-tight sm:text-5xl;
+}
+
+.growth-primary {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-200 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-100;
+}
+
+.growth-secondary {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-current px-5 py-3 text-sm font-semibold hover:bg-white/10;
+}
+
+.growth-home :is(a, button, summary, input):focus-visible {
+  outline: 3px solid #72a98f;
+  outline-offset: 3px;
+}

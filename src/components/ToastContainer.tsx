@@ -24,6 +24,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts }) => {
         return (
           <div
             key={toast.id}
+            role={toast.type === 'error' ? 'alert' : 'status'}
             className={`pointer-events-auto bg-white border border-slate-300 border-l-4 ${style.border} rounded shadow-lg p-3 text-xs font-semibold text-slate-800 flex items-center gap-2`}
           >
             {style.icon}

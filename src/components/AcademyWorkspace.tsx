@@ -254,7 +254,7 @@ export const AcademyWorkspace: React.FC<AcademyWorkspaceProps> = ({
           <div className="lg:col-span-4 space-y-3">
             <div className="rounded border border-indigo-200 bg-indigo-50/70 p-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-indigo-950">{id ? 'Kompetensi Target' : 'Target Competency'}</span>
+                <span className="font-bold text-indigo-950">{id ? 'Kemampuan yang akan kamu pelajari' : 'What you will learn'}</span>
                 <span className="font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-900 text-white">
                   {course.competencyTier}
                 </span>
@@ -370,7 +370,7 @@ export const AcademyWorkspace: React.FC<AcademyWorkspaceProps> = ({
                     className="px-2.5 py-1.5 rounded bg-sky-600 hover:bg-sky-700 text-white font-hud font-bold text-[11px] flex items-center gap-1"
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
-                    <span>{id ? 'Jadikan Tugas Harian' : 'Add to Daily Quests'}</span>
+                    <span>{id ? 'Tambahkan ke rencana belajarku' : 'Add to my learning plan'}</span>
                   </button>
                 )}
                 {activeLesson.linkedCanvasType && onOpenStudioTool && (
@@ -437,7 +437,7 @@ export const AcademyWorkspace: React.FC<AcademyWorkspaceProps> = ({
               <div className="rounded border border-emerald-200 bg-emerald-50/70 p-3 space-y-2">
                 <p className="font-bold text-emerald-950 flex items-center gap-1.5">
                   <FileCheck2 className="w-4 h-4 text-emerald-600" />
-                  {id ? 'Tugas Praktik Berbasis Bukti Nyata (Rubrik Mentor)' : 'Evidence-Based Practical Assignment'}
+                  {id ? 'Saatnya mencoba sendiri' : 'Try it for yourself'}
                 </p>
                 <p className="text-slate-700">
                   {id ? activeLesson.assignmentPromptId : activeLesson.assignmentPromptEn}

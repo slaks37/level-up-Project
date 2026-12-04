@@ -128,7 +128,7 @@ export const AwakeningView: React.FC<AwakeningViewProps> = ({
             onClick={onOpenCloudLogin}
             className="px-3 py-1.5 rounded bg-slate-900 hover:bg-sky-700 text-white font-hud font-bold text-xs uppercase tracking-wider flex-shrink-0 btn-anime self-start sm:self-center"
           >
-            {lang === 'id' ? 'LOGIN CLOUD SYNC' : 'SIGN IN CLOUD SYNC'}
+            {lang === 'id' ? 'Masuk untuk sinkronisasi' : 'Sign in to sync'}
           </button>
         </div>
       )}
@@ -138,9 +138,6 @@ export const AwakeningView: React.FC<AwakeningViewProps> = ({
           <span className="font-mono text-xs font-bold text-slate-700 flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-orange-600 flex-shrink-0" />
             <span className="truncate">{tr(lang, 'awakeningBarTitle')}</span>
-          </span>
-          <span className="hidden sm:inline font-mono text-[10px] font-bold text-sky-700 flex-shrink-0">
-            ANTI-BIAS SCIENTIFIC ENGINE
           </span>
         </div>
 
@@ -159,6 +156,7 @@ export const AwakeningView: React.FC<AwakeningViewProps> = ({
                 <UserCheck className="w-4 h-4 text-sky-600" />
                 {tr(lang, 'lblSec1')}
               </h2>
+              <p className="text-xs text-slate-600">{lang === 'id' ? 'Ukuran tubuh dipakai untuk perkiraan di aplikasi. Kamu bisa memperbaruinya di profil.' : 'Body measurements are used for in-app estimates. You can update them in your profile.'}</p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div className="lg:col-span-2">
@@ -267,19 +265,19 @@ export const AwakeningView: React.FC<AwakeningViewProps> = ({
               {/* Live Biometric Banner */}
               <div className="p-2.5 rounded bg-white border border-sky-200 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                 <span className="text-slate-700">
-                  {lang === 'id' ? 'IMT / BMI:' : 'BMI:'}{' '}
+                  {lang === 'id' ? 'Perkiraan IMT' : 'Estimated BMI'}{' '}
                   <strong className="text-sky-700">
-                    {bioPreview.bmi} ({bioPreview.bmiCategory})
+                    {bioPreview.bmi}
                   </strong>
                 </span>
                 <span className="text-slate-700">
-                  {lang === 'id' ? 'Kalori Basal:' : 'BMR:'}{' '}
+                  {lang === 'id' ? 'Perkiraan energi basal' : 'Estimated BMR'}{' '}
                   <strong>
                     {bioPreview.bmr} {lang === 'id' ? 'kkal/hari' : 'kcal/day'}
                   </strong>
                 </span>
                 <span className="text-slate-700">
-                  {lang === 'id' ? 'Target Protein Otot:' : 'Optimal Protein:'}{' '}
+                  {lang === 'id' ? 'Perkiraan referensi protein' : 'Estimated protein reference'}{' '}
                   <strong className="text-emerald-700">
                     {bioPreview.proteinTarget}g / {lang === 'id' ? 'hari' : 'day'}
                   </strong>
@@ -331,8 +329,8 @@ export const AwakeningView: React.FC<AwakeningViewProps> = ({
                 {filteredProfessions.length === 0 ? (
                   <div className="col-span-full text-center py-4 text-xs text-slate-500">
                     {lang === 'id'
-                      ? 'Tidak ditemukan. Klik "+ Tulis Profesi Lain" di atas!'
-                      : 'Not found. Click "+ Write Custom Role" above!'}
+                      ? 'Peranmu belum muncul. Kamu bisa menuliskannya sendiri.'
+                      : 'Your role did not come up. You can write your own.'}
                   </div>
                 ) : (
                   filteredProfessions.map((p) => {
@@ -391,12 +389,14 @@ export const AwakeningView: React.FC<AwakeningViewProps> = ({
 
             {/* Step 3: Dream Goal */}
             <div>
-              <label className="block font-bold text-xs text-slate-700 mb-1">
+              <label htmlFor="awakening-goal" className="block font-bold text-xs text-slate-700 mb-1">
                 {tr(lang, 'lblGoal')}
               </label>
-              <p className="text-xs text-slate-500 mb-1.5">{tr(lang, 'lblGoalHint')}</p>
+              <p id="awakening-goal-hint" className="text-xs text-slate-600 mb-1.5">{tr(lang, 'lblGoalHint')}</p>
               <input
                 type="text"
+                id="awakening-goal"
+                aria-describedby="awakening-goal-hint"
                 required
                 value={goal}
                 onChange={(e) => setGoal(e.target.value)}

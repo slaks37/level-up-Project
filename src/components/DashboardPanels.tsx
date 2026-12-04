@@ -27,6 +27,7 @@ import type {
   Quest,
   QuestFilter,
 } from '../types';
+import { activityMessage } from '../data/journeyCopy';
 import { tr } from '../data/i18n';
 import { DEFAULT_COIN_ECONOMY, getActiveStage, getEffectiveStreak, getTodayDateKey } from '../engine/science';
 import { getCurrentDreamSteps, getRoadmapActions, type DailyTaskSuggestion } from '../engine/coaching';
@@ -47,6 +48,8 @@ export const StatusPanel: React.FC<{
   const dailyStreak = getEffectiveStreak(player.streak, player.lastActiveStreakDate, today);
   const taskStreak = getEffectiveStreak(player.taskStreak, player.lastTaskStreakDate, today);
   const workoutStreak = getEffectiveStreak(player.workoutStreak, player.lastWorkoutStreakDate, today);
+  const previousActive = Boolean(player.lastActiveStreakDate);
+  const interrupted = previousActive && player.streak > 0 && dailyStreak === 0;
   const doneTodayOverall = player.lastActiveStreakDate === today;
   const doneTodayTask = player.lastTaskStreakDate === today;
   const doneTodayWorkout = player.lastWorkoutStreakDate === today;
@@ -163,7 +166,7 @@ export const StatusPanel: React.FC<{
               <p className="text-[10px] text-orange-800 mt-0.5">
                 {doneTodayOverall
                   ? (lang === 'id' ? '✓ Aktif hari ini' : '✓ Active today')
-                  : (lang === 'id' ? 'Selesaikan tugas/workout' : 'Complete a task/workout')}
+                  : (lang === 'id' ? 'Lihat aktivitas yang ingin kamu jalani' : 'See what you would like to do')}
               </p>
             </div>
           </div>
@@ -172,7 +175,7 @@ export const StatusPanel: React.FC<{
             <div className="px-2 py-1.5 rounded bg-sky-50 border border-sky-200 flex items-center justify-between gap-1 text-[10px]">
               <span className="font-bold text-sky-900 flex items-center gap-1 truncate">
                 <CheckSquare className="w-3 h-3 text-sky-600 shrink-0" />
-                {lang === 'id' ? 'Streak Tugas' : 'Task Streak'}
+                {lang === 'id' ? 'Aktivitas rutin' : 'Activity consistency'}
               </span>
               <span className="font-mono font-bold text-sky-800 shrink-0">
                 🔥 {taskStreak}{doneTodayTask ? ' ✓' : ''}
@@ -181,7 +184,7 @@ export const StatusPanel: React.FC<{
             <div className="px-2 py-1.5 rounded bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-1 text-[10px]">
               <span className="font-bold text-emerald-900 flex items-center gap-1 truncate">
                 <Dumbbell className="w-3 h-3 text-emerald-600 shrink-0" />
-                {lang === 'id' ? 'Streak Workout' : 'Workout Streak'}
+                {lang === 'id' ? 'Latihan rutin' : 'Training consistency'}
               </span>
               <span className="font-mono font-bold text-emerald-800 shrink-0">
                 🔥 {workoutStreak}{doneTodayWorkout ? ' ✓' : ''}
@@ -191,6 +194,12 @@ export const StatusPanel: React.FC<{
         </div>
 
         <div className="pt-2 border-t border-slate-200 space-y-2">
+          {(!previousActive || interrupted) && (
+            <p className="mb-2 rounded-md bg-slate-100 p-2 text-xs leading-relaxed text-slate-700">
+              {tr(lang, previousActive ? 'returning' : 'firstVisit')}
+              {interrupted && <> {tr(lang, 'streakInterrupted')}</>}
+            </p>
+          )}
           <span className="font-mono text-[10px] font-bold text-slate-600 uppercase block">
             {tr(lang, 'lblAbilitiesTitle')}
           </span>
@@ -260,7 +269,7 @@ export const DreamRoadmapPanel: React.FC<{
   const completedSteps = currentSteps.filter((s) => s.completed).length;
   const pct = Math.round((completedSteps / totalSteps) * 100);
 
-  const proximityText =
+  const proximityText = currentSteps.length === 0 ? tr(lang, 'emptyDream') :
     pct === 100
       ? tr(lang, 'dreamDone')
       : pct >= 70
@@ -294,7 +303,7 @@ export const DreamRoadmapPanel: React.FC<{
             type="button"
             onClick={onEditDream}
             className="p-1 rounded bg-white border border-slate-300 hover:bg-slate-200 text-slate-700 transition"
-            title={lang === 'id' ? 'Ubah Impian & Target Level' : 'Edit Dream & Target Level'}
+            title={lang === 'id' ? 'Sesuaikan tujuan dan level' : 'Adjust goal and level'}
           >
             <Edit3 className="w-3.5 h-3.5" />
           </button>
@@ -541,6 +550,7 @@ export const DailyTasksPanel: React.FC<{
 }) => {
   const taskStreak = getEffectiveStreak(player.taskStreak, player.lastTaskStreakDate);
   const workoutStreak = getEffectiveStreak(player.workoutStreak, player.lastWorkoutStreakDate);
+  const completed = player.quests.filter((quest) => quest.completed).length;
   const careerTasks = player.quests.filter((q) => q.category === 'CAREER' && !q.dreamStepId);
   const careerDone = careerTasks.filter((q) => q.completed).length;
   const dreamTasks = player.quests.filter((q) => Boolean(q.dreamStepId));
@@ -739,6 +749,8 @@ export const DailyTasksPanel: React.FC<{
             </div>
           </div>
 
+          <p className="mb-3 text-xs leading-relaxed text-slate-700">{tr(lang, activityMessage(completed, player.quests.length))}</p>
+
           {/* Filter Tabs */}
           <div className="grid grid-cols-4 gap-1 mb-2.5 bg-slate-100 p-1 rounded border border-slate-200">
             {tabs.map((tab) => (
@@ -928,8 +940,8 @@ export const SkillArsenalPanel: React.FC<{
               {forming.length === 0 ? (
                 <p className="text-[11px] text-slate-400 italic">
                   {lang === 'id'
-                    ? 'Kerjakan tugas baru untuk mulai membentuk calon skill otomatis.'
-                    : 'Complete any new task to start building an automatic skill.'}
+                    ? 'Pilih satu aktivitas untuk dilatih. Praktik yang kamu catat akan muncul di sini.'
+                    : 'Choose one activity to practice. The practice you log will appear here.'}
                 </p>
               ) : (
                 forming.map((item) => {
