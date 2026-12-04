@@ -16,7 +16,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Master Agribisnis', minLvl: 12 },
       { rank: 'S-Rank', title: 'Sovereign of Harvest', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Kalibrasi Nutrisi & pH Tanaman', rank: 'Knight Grade', sessions: 4, totalMinutes: 160 }],
   },
   {
     id: 'smart_farming',
@@ -30,7 +29,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Arsitek Smart Farm', minLvl: 12 },
       { rank: 'S-Rank', title: 'Grand Agri-Architect', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Analisis Kelembapan & Iklim Mikro', rank: 'Knight Grade', sessions: 3, totalMinutes: 140 }],
   },
   {
     id: 'aquaculture',
@@ -44,7 +42,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Pengusaha Akuakultur', minLvl: 12 },
       { rank: 'S-Rank', title: 'Aqua Sovereign', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Manajemen FCR Pakan & Kualitas Air', rank: 'Knight Grade', sessions: 3, totalMinutes: 130 }],
   },
   {
     id: 'sustainability',
@@ -58,7 +55,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Direktur Keberlanjutan', minLvl: 12 },
       { rank: 'S-Rank', title: 'Planetary Steward', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Audit Jejak Karbon & Limbah', rank: 'Knight Grade', sessions: 3, totalMinutes: 135 }],
   },
   {
     id: 'agribusiness_export',
@@ -72,7 +68,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Eksportir Komoditas', minLvl: 12 },
       { rank: 'S-Rank', title: 'Archipelago Trade Lord', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Grading Mutu & Rantai Pasok', rank: 'Knight Grade', sessions: 3, totalMinutes: 150 }],
   },
   {
     id: 'landscape_urbanfarm',
@@ -86,7 +81,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Arsitek Ekologis', minLvl: 12 },
       { rank: 'S-Rank', title: 'Verdant Master', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Perancangan Sistem Tanam Vertikal', rank: 'Knight Grade', sessions: 3, totalMinutes: 140 }],
   },
 
   // =========================================================
@@ -104,7 +98,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Scale-Up Founder', minLvl: 12 },
       { rank: 'S-Rank', title: 'Empire Architect', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Validasi Pasar & Arus Kas', rank: 'Knight Grade', sessions: 4, totalMinutes: 180 }],
   },
   {
     id: 'sales_bd',
@@ -118,7 +111,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Sales Commander', minLvl: 12 },
       { rank: 'S-Rank', title: 'Grand Closer', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Cold Outreach & Negosiasi Nilai', rank: 'Knight Grade', sessions: 4, totalMinutes: 160 }],
   },
   {
     id: 'digital_marketing',
@@ -132,7 +124,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Head of Growth', minLvl: 12 },
       { rank: 'S-Rank', title: 'Growth Sovereign', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Copywriting & Optimasi ROAS Iklan', rank: 'Knight Grade', sessions: 4, totalMinutes: 150 }],
   },
   {
     id: 'marketing_brand',
@@ -146,7 +137,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Brand Director', minLvl: 12 },
       { rank: 'S-Rank', title: 'CMO Mastermind', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Positioning & Riset Perilaku Konsumen', rank: 'Knight Grade', sessions: 3, totalMinutes: 140 }],
   },
   {
     id: 'umkm_merchant',
@@ -160,7 +150,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Pemilik Cabang', minLvl: 12 },
       { rank: 'S-Rank', title: 'Saudagar Nusantara', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Kontrol HPP & Pelayanan Pelanggan', rank: 'Knight Grade', sessions: 4, totalMinutes: 150 }],
   },
   {
     id: 'fintech_finance',
@@ -174,7 +163,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Portfolio Strategist', minLvl: 12 },
       { rank: 'S-Rank', title: 'Wealth Architect', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Pemodelan Arus Kas & Risiko', rank: 'Knight Grade', sessions: 3, totalMinutes: 140 }],
   },
   {
     id: 'content_creator',
@@ -188,7 +176,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Creative Director', minLvl: 12 },
       { rank: 'S-Rank', title: 'Media Sovereign', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Storytelling & Retensi Audiens', rank: 'Knight Grade', sessions: 4, totalMinutes: 160 }],
   },
   {
     id: 'hr_operations',
@@ -202,7 +189,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Operations Lead', minLvl: 12 },
       { rank: 'S-Rank', title: 'Chief Organization Strategist', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Manajemen Sprint & Komunikasi Tim', rank: 'Knight Grade', sessions: 3, totalMinutes: 145 }],
   },
   {
     id: 'freelance_consultant',
@@ -216,7 +202,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Konsultan Independen', minLvl: 12 },
       { rank: 'S-Rank', title: 'Solo Agency Master', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Proposal Klien & Manajemen Waktu', rank: 'Knight Grade', sessions: 3, totalMinutes: 150 }],
   },
 
   // =========================================================
@@ -234,7 +219,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Senior AI Architect', minLvl: 12 },
       { rank: 'S-Rank', title: 'Sovereign of Intelligence', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Prompt & Pipeline Model Engineering', rank: 'Knight Grade', sessions: 4, totalMinutes: 180 }],
   },
   {
     id: 'software_dev',
@@ -248,7 +232,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Principal Engineer', minLvl: 12 },
       { rank: 'S-Rank', title: 'Grand System Architect', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Arsitektur Bersih & Debugging Cepat', rank: 'Knight Grade', sessions: 4, totalMinutes: 180 }],
   },
   {
     id: 'mobile_dev',
@@ -262,7 +245,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Lead Mobile Engineer', minLvl: 12 },
       { rank: 'S-Rank', title: 'Mobile Ecosystem Architect', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'UI Responsif & Performa Aplikasi', rank: 'Knight Grade', sessions: 3, totalMinutes: 165 }],
   },
   {
     id: 'data_scientist',
@@ -276,7 +258,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Lead Data Strategist', minLvl: 12 },
       { rank: 'S-Rank', title: 'Oracle of Metrics', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Query SQL & Visualisasi Keputusan', rank: 'Knight Grade', sessions: 3, totalMinutes: 150 }],
   },
   {
     id: 'cybersecurity',
@@ -290,7 +271,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Cloud Security Architect', minLvl: 12 },
       { rank: 'S-Rank', title: 'Zero-Trust Sovereign', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Audit Kerentanan & Enkripsi', rank: 'Knight Grade', sessions: 3, totalMinutes: 150 }],
   },
   {
     id: 'uiux_product',
@@ -304,7 +284,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Lead Product Strategist', minLvl: 12 },
       { rank: 'S-Rank', title: 'Visionary Director', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'User Research & Prototyping Cepat', rank: 'Knight Grade', sessions: 3, totalMinutes: 145 }],
   },
   {
     id: 'game_3d_artist',
@@ -318,7 +297,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Technical Art Director', minLvl: 12 },
       { rank: 'S-Rank', title: 'World-Engine Master', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Topologi Bersih & Studio Lighting', rank: 'Knight Grade', sessions: 4, totalMinutes: 170 }],
   },
   {
     id: 'devops_cloud',
@@ -332,7 +310,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Cloud Infrastructure Architect', minLvl: 12 },
       { rank: 'S-Rank', title: 'High-Availability Sovereign', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Otomasi Pipeline & Observabilitas', rank: 'Knight Grade', sessions: 3, totalMinutes: 155 }],
   },
   {
     id: 'renewable_robotics',
@@ -346,7 +323,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Lead Robotics/Energy Eng', minLvl: 12 },
       { rank: 'S-Rank', title: 'Future Grid Master', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Kalibrasi Sirkuit & Efisiensi Daya', rank: 'Knight Grade', sessions: 3, totalMinutes: 150 }],
   },
 
   // =========================================================
@@ -364,7 +340,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Kandidat Cumlaude & Siap Kerja', minLvl: 12 },
       { rank: 'S-Rank', title: 'Scholar Sovereign', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Active Recall & Penulisan Ilmiah', rank: 'Knight Grade', sessions: 4, totalMinutes: 160 }],
   },
   {
     id: 'highschool_student',
@@ -378,7 +353,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Bintang Prestasi', minLvl: 12 },
       { rank: 'S-Rank', title: 'Top Scholar', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Latihan Soal Terukur & Manajemen Waktu', rank: 'Knight Grade', sessions: 4, totalMinutes: 150 }],
   },
   {
     id: 'educator_researcher',
@@ -392,7 +366,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Master Edukator', minLvl: 12 },
       { rank: 'S-Rank', title: 'Grand Sage', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Penyusunan Kurikulum & Publikasi', rank: 'Knight Grade', sessions: 3, totalMinutes: 150 }],
   },
   {
     id: 'healthcare_worker',
@@ -406,7 +379,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Senior Clinician', minLvl: 12 },
       { rank: 'S-Rank', title: 'Grand Healer', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Ketelitian Klinis & Empati Pasien', rank: 'Knight Grade', sessions: 4, totalMinutes: 160 }],
   },
   {
     id: 'athlete_coach',
@@ -420,7 +392,6 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Elite Strength Coach', minLvl: 12 },
       { rank: 'S-Rank', title: 'Apex Athlete', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Periodisasi Beban & Pemulihan', rank: 'Knight Grade', sessions: 4, totalMinutes: 180 }],
   },
   {
     id: 'civil_public_service',
@@ -434,6 +405,5 @@ export const PROFESSIONS_DB: ProfessionPreset[] = [
       { rank: 'A-Rank', title: 'Perancang Kebijakan', minLvl: 12 },
       { rank: 'S-Rank', title: 'Nation Builder', minLvl: 20 },
     ],
-    defaultShadows: [{ name: 'Penalaran Analitis & Esai Kebijakan', rank: 'Knight Grade', sessions: 4, totalMinutes: 160 }],
   },
 ];

@@ -173,13 +173,12 @@ export function computeScientificStatGains(
 }
 
 export function computeDailyDurationBreakdown(totalMinutes: number, bio?: Biometrics): DailyBreakdown {
-  const total = Math.max(60, Math.min(480, Number(totalMinutes) || 150));
+  const total = Math.max(60, Math.min(480, Math.round(Number(totalMinutes) || 150)));
   const fitRatio = bio && bio.bmi >= 25 ? 0.28 : 0.24;
-  const studyRatio = 0.3;
-  const fitness = Math.max(25, Math.round((total * fitRatio) / 5) * 5);
-  const study = Math.max(25, Math.round((total * studyRatio) / 5) * 5);
-  const work = Math.max(30, total - fitness - study);
-  return { total: study + work + fitness, study, work, fitness };
+  const minimum = Math.min(25, Math.floor(total * 25 / 80));
+  const fitness = Math.max(minimum, Math.round((total * fitRatio) / 5) * 5);
+  const study = Math.max(minimum, Math.round((total * 0.3) / 5) * 5);
+  return { total, study, work: total - fitness - study, fitness };
 }
 
 export function applyExpAndLevelUp(
@@ -316,8 +315,8 @@ export function applyQuestCompletion(
     const existingPermanent = nextShadows.find((s) => s.name.toLowerCase() === key);
     if (existingPermanent) {
       const idx = nextShadows.findIndex((s) => s.name.toLowerCase() === key);
-      const nextSessions = (existingPermanent.sessions || 3) + 1;
-      const nextTotalMin = (existingPermanent.totalMinutes || 120) + result.loggedMinutes;
+      const nextSessions = (existingPermanent.sessions ?? 0) + 1;
+      const nextTotalMin = (existingPermanent.totalMinutes ?? 0) + result.loggedMinutes;
       const upgradedRank =
         nextSessions >= 12 || nextTotalMin >= 600
           ? 'Master Grade'
@@ -404,7 +403,7 @@ export function applyQuestCompletion(
         incremented: false,
       };
 
-  const bonusExpFromStep = autoCompletedStepTitle ? 25 : 0;
+  const bonusExpFromStep = milestoneNewlyRewarded ? 25 : 0;
   const milestoneGold = milestoneNewlyRewarded ? Math.max(0, Math.round(coinConfig.pointPerMilestone)) : 0;
 
   const baseUpdated: PlayerProfile = {
@@ -413,6 +412,7 @@ export function applyQuestCompletion(
     gold: player.gold + result.goldEarned + milestoneGold,
     streak: overallStreak.count,
     longestStreak: overallStreak.longest,
+    dailyQuestDate: today,
     lastActiveStreakDate: overallStreak.lastDate,
     taskStreak: taskStreakRes.count,
     longestTaskStreak: taskStreakRes.longest,
@@ -683,10 +683,6 @@ export function createInitialPlayerProfile(
       ]
     : input.selectedPreset.stages;
 
-  const defaultShadows = isCustom
-    ? [{ name: 'Kebiasaan Fokus Mendalam', rank: 'Knight Grade', sessions: 3, totalMinutes: 180 }]
-    : input.selectedPreset.defaultShadows.map((s) => ({ ...s }));
-
   const bio = calculateBiometrics(input.age, input.height, input.weight, input.gender, input.lang);
   const dailyBreakdown = computeDailyDurationBreakdown(input.dailyBudget, bio);
   const dreamSteps = createDefaultDreamSteps(
@@ -729,6 +725,7 @@ export function createInitialPlayerProfile(
     longestStreak: 0,
     longestTaskStreak: 0,
     longestWorkoutStreak: 0,
+    dailyQuestDate: getTodayDateKey(),
     lastActiveStreakDate: '',
     lastTaskStreakDate: '',
     lastWorkoutStreakDate: '',
@@ -738,7 +735,7 @@ export function createInitialPlayerProfile(
     stats: { str: 10, vit: 10, int: 10, agi: 10, cha: 10 },
     stages,
     quests: [],
-    shadows: defaultShadows,
+    shadows: [],
     skillProgress: {},
     dreamSteps,
     rewards: getDefaultRewards(input.lang),
@@ -810,6 +807,9 @@ export function normalizePlayerProfile(raw: Partial<PlayerProfile>, lang: Langua
     longestStreak: Math.max(Number(raw.streak) || 0, Number(raw.longestStreak) || 0),
     longestTaskStreak: Math.max(Number(raw.taskStreak) || 0, Number(raw.longestTaskStreak) || 0),
     longestWorkoutStreak: Math.max(Number(raw.workoutStreak) || 0, Number(raw.longestWorkoutStreak) || 0),
+    ...(typeof raw.dailyQuestDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.dailyQuestDate)
+      ? { dailyQuestDate: raw.dailyQuestDate }
+      : {}),
     lastActiveStreakDate: typeof raw.lastActiveStreakDate === 'string' ? raw.lastActiveStreakDate.slice(0, 10) : '',
     lastTaskStreakDate: typeof raw.lastTaskStreakDate === 'string' ? raw.lastTaskStreakDate.slice(0, 10) : '',
     lastWorkoutStreakDate: typeof raw.lastWorkoutStreakDate === 'string' ? raw.lastWorkoutStreakDate.slice(0, 10) : '',
@@ -931,8 +931,7 @@ export function playSFX(type: 'click' | 'quest' | 'levelup') {
   }
 }
 
-export function getTodayDateKey(): string {
-  const now = new Date();
+export function getTodayDateKey(now = new Date()): string {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');

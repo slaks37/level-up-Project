@@ -150,6 +150,7 @@ export function parseDailyTargetLine(
   let unitType: Quest['unitType'] = 'MINUTES';
   let defaultQty = isFitness ? 15 : 25;
   let estMinutes = defaultQty;
+  let workout: Quest['workout'];
 
   const hourMatch = cleaned.match(/(\d+(?:[.,]\d+)?)\s*(?:jam|hours?|hrs?|h)\b/i);
   const minMatch = cleaned.match(/(\d+)\s*(?:menit|mnt|minutes?|mins?|m)\b/i);
@@ -157,10 +158,11 @@ export function parseDailyTargetLine(
   const repMatch = cleaned.match(/(\d+)\s*(?:reps?|repetisi|kali)\b/i);
 
   if (isFitness && setRepMatch) {
-    const sets = Math.max(1, Math.min(8, Number(setRepMatch[1]) || 2));
+    const sets = Math.max(1, Math.min(10, Number(setRepMatch[1]) || 2));
     const reps = Math.max(1, Math.min(100, Number(setRepMatch[2]) || 10));
     unitType = 'REPS';
     defaultQty = sets * reps;
+    workout = { sets, reps };
     estMinutes = Math.max(10, sets * 4);
   } else if (isFitness && repMatch) {
     unitType = 'REPS';
@@ -169,7 +171,7 @@ export function parseDailyTargetLine(
   } else if (hourMatch) {
     const hours = Number(hourMatch[1].replace(',', '.'));
     if (Number.isFinite(hours) && hours > 0) {
-      defaultQty = Math.max(10, Math.min(240, Math.round(hours * 60)));
+      defaultQty = Math.max(10, Math.min(240, Math.round(hours * 60 + Number(minMatch?.[1] || 0))));
       estMinutes = defaultQty;
     }
   } else if (minMatch) {
@@ -224,6 +226,7 @@ export function parseDailyTargetLine(
     unitType,
     defaultQty,
     estMinutes,
+    ...(workout ? { workout } : {}),
     skillTag,
     dreamStepId,
     exp: 20,

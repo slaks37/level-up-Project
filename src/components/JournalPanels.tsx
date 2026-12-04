@@ -258,20 +258,20 @@ export function DailyCheckInModal({
   }, [storedPhoto]);
 
   const [energy, setEnergy] = useState(initial?.energy ?? evidence.energy);
-  const [mood, setMood] = useState<Mood>(initial?.mood ?? '');
+  const [mood, setMood] = useState<Mood>(initial?.mood ?? evidence.mood);
   const [note, setNote] = useState(initial?.note ?? '');
+  const [noteCompleted, setNoteCompleted] = useState(phase !== 'morning' && initial?.noteCompleted === true);
   const [minutes, setMinutes] = useState(String(initial?.extraMinutes ?? ''));
-  // Always default to true so whatever target/activity the user writes in Check-In
-  // (morning, day, or evening) is reliably added into Daily Tasks unless unchecked.
   const [captureToTodo, setCaptureToTodo] = useState(true);
   const [keepDualTrack, setKeepDualTrack] = useState(true);
+  const capturePlan = !noteCompleted && captureToTodo;
 
   const capturedPlan = useMemo(
     () =>
-      captureToTodo
+      capturePlan
         ? buildCapturedTargetPlan(note, player, lang, { includeDualTrackCompanion: keepDualTrack })
         : { userTasks: [], companionTasks: [], allQuestsToAdd: [] },
-    [captureToTodo, keepDualTrack, note, player, lang]
+    [capturePlan, keepDualTrack, note, player, lang]
   );
 
   const parsedSleep = sleep.trim() === '' ? null : Number(sleep.replace(',', '.'));
@@ -294,6 +294,7 @@ export function DailyCheckInModal({
     energy,
     mood,
     note: note.trim().slice(0, 1500),
+    noteCompleted: noteCompleted && Boolean(note.trim()),
     extraMinutes: safeExtraMinutes,
   };
   const title = phase === 'morning' ? (id ? `Selamat pagi, ${name}` : `Good morning, ${name}`) :
@@ -305,7 +306,7 @@ export function DailyCheckInModal({
     <ModalShell title={title} icon={<ClipboardList className="size-4 text-sky-700" />} onClose={onClose}>
       <form className="space-y-3" onSubmit={(event) => {
         event.preventDefault();
-        onSave(draft, { captureToTodo, keepDualTrack });
+        onSave(draft, { captureToTodo: capturePlan, keepDualTrack });
       }}>
         <p className="text-sm text-slate-700">{prompt}</p>
         <label className="block space-y-1 text-xs font-semibold">
@@ -395,7 +396,13 @@ export function DailyCheckInModal({
               }
             />
           </label>
-          <div className="space-y-1.5 text-[11px] text-slate-700">
+          {phase !== 'morning' && (
+            <label className="flex items-start gap-2 text-xs font-semibold text-slate-800">
+              <input type="checkbox" checked={noteCompleted} onChange={(event) => setNoteCompleted(event.target.checked)} className="mt-0.5 accent-emerald-700" />
+              {id ? 'Aktivitas di catatan ini sudah saya kerjakan' : 'I already completed the activities in this note'}
+            </label>
+          )}
+          {!noteCompleted && <div className="space-y-1.5 text-[11px] text-slate-700">
             <label className="flex items-start gap-2 cursor-pointer font-semibold text-sky-950">
               <input
                 type="checkbox"
@@ -424,8 +431,8 @@ export function DailyCheckInModal({
                 </span>
               </label>
             )}
-          </div>
-          {captureToTodo && (capturedPlan.userTasks.length > 0 || capturedPlan.companionTasks.length > 0) && (
+          </div>}
+          {capturePlan && (capturedPlan.userTasks.length > 0 || capturedPlan.companionTasks.length > 0) && (
             <div className="rounded border border-sky-200 bg-white p-2 space-y-1.5 text-[11px]">
               <p className="font-bold text-sky-900 flex items-center gap-1">
                 <Sparkles className="size-3.5 text-orange-500" />

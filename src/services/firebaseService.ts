@@ -35,6 +35,7 @@ import {
   collection,
   query,
   orderBy,
+  where,
   limit,
   getDocs,
   runTransaction,
@@ -61,6 +62,8 @@ import type {
   UserTelemetrySummary,
 } from '../types';
 import { DEFAULT_COIN_ECONOMY, normalizePlayerProfile, PLAYER_SCHEMA_VERSION } from '../engine/science';
+import { summarizeActivityDay } from '../engine/dailyPlan';
+import { getDailyEvidence } from '../engine/journal';
 import { loadRuntimeFirebaseConfig } from './storageService';
 import type { JournalEntry } from '../engine/journal';
 import { requestGoogleToken } from './googleCalendar';
@@ -827,6 +830,7 @@ function sanitizeProfileForFirestore(uid: string, player: PlayerProfile) {
     longestStreak: Math.max(0, Math.min(100000, Math.round(player.longestStreak || player.streak || 0))),
     longestTaskStreak: Math.max(0, Math.min(100000, Math.round(player.longestTaskStreak || player.taskStreak || 0))),
     longestWorkoutStreak: Math.max(0, Math.min(100000, Math.round(player.longestWorkoutStreak || player.workoutStreak || 0))),
+    ...(player.dailyQuestDate ? { dailyQuestDate: player.dailyQuestDate } : {}),
     lastActiveStreakDate: (player.lastActiveStreakDate || '').slice(0, 10),
     lastTaskStreakDate: (player.lastTaskStreakDate || '').slice(0, 10),
     lastWorkoutStreakDate: (player.lastWorkoutStreakDate || '').slice(0, 10),
@@ -937,10 +941,28 @@ export function subscribeProfileFromCloud(
   );
 }
 
-export async function saveDailyLogToCloud(uid: string, entry: DailyLogEntry): Promise<void> {
-  if (!firestoreDb) return;
-  const logRef = doc(firestoreDb, 'users', uid, 'dailyLogs', entry.dateKey);
-  await setDoc(logRef, dailyLogDocument(uid, entry));
+export async function saveDailySummaryToCloud(
+  uid: string,
+  dateKey: string,
+  records: JournalEntry[],
+  coins: CoinEconomyConfig,
+  lang: Language,
+) {
+  const db = firestoreDb;
+  if (!db) throw new Error('Firestore unavailable');
+  const profileRef = doc(db, 'users', uid, 'profile', 'main');
+  const logRef = doc(db, 'users', uid, 'dailyLogs', dateKey);
+  return runTransaction(db, async (transaction) => {
+    const [profile, storedLog] = await Promise.all([transaction.get(profileRef), transaction.get(logRef)]);
+    if (!profile.exists()) throw new Error('Profile unavailable');
+    const player = normalizePlayerProfile(profile.data() as Partial<PlayerProfile>, lang);
+    const previous = storedLog.exists() ? parseDailyLog(storedLog.data(), dateKey) : undefined;
+    const evidence = getDailyEvidence(records, previous ? [previous] : [], dateKey, player.age);
+    const result = summarizeActivityDay(player, dateKey, evidence, previous, coins);
+    transaction.set(logRef, dailyLogDocument(uid, result.log));
+    transaction.set(profileRef, sanitizeProfileForFirestore(uid, result.nextPlayer));
+    return result;
+  });
 }
 
 function dailyLogDocument(uid: string, entry: DailyLogEntry) {
@@ -966,22 +988,23 @@ export async function fetchRecentDailyLogs(uid: string, maxCount = 14): Promise<
   const logsCol = collection(firestoreDb, 'users', uid, 'dailyLogs');
   const q = query(logsCol, orderBy('dateKey', 'desc'), limit(maxCount));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => {
-    const data = d.data();
-    return {
-      dateKey: String(data.dateKey || d.id),
-      completedTasks: Number(data.completedTasks) || 0,
-      totalTasks: Number(data.totalTasks) || 0,
-      studyMinutes: Number(data.studyMinutes) || 0,
-      workMinutes: Number(data.workMinutes) || 0,
-      fitnessMinutes: Number(data.fitnessMinutes) || 0,
-      expEarned: Number(data.expEarned) || 0,
-      goldEarned: Number(data.goldEarned) || 0,
-      streakAfter: Number(data.streakAfter) || 1,
-      sleepCondition: data.sleepCondition || 'moderate',
-      nutritionCondition: data.nutritionCondition || 'balanced',
-    };
-  });
+  return snap.docs.map((item) => parseDailyLog(item.data(), item.id));
+}
+
+function parseDailyLog(data: Record<string, unknown>, dateKey: string): DailyLogEntry {
+  return {
+    dateKey: String(data.dateKey || dateKey),
+    completedTasks: Number(data.completedTasks) || 0,
+    totalTasks: Number(data.totalTasks) || 0,
+    studyMinutes: Number(data.studyMinutes) || 0,
+    workMinutes: Number(data.workMinutes) || 0,
+    fitnessMinutes: Number(data.fitnessMinutes) || 0,
+    expEarned: Number(data.expEarned) || 0,
+    goldEarned: Number(data.goldEarned) || 0,
+    streakAfter: Number(data.streakAfter) || 0,
+    sleepCondition: data.sleepCondition === 'poor' || data.sleepCondition === 'optimal' ? data.sleepCondition : 'moderate',
+    nutritionCondition: data.nutritionCondition === 'deficit' || data.nutritionCondition === 'high_protein' ? data.nutritionCondition : 'balanced',
+  };
 }
 
 export function subscribeJournal(
@@ -1159,20 +1182,29 @@ export async function saveCalendarSummaryToCloud(
   });
 }
 
-export async function fetchCalendarSummaryFromCloud(
-  uid: string
-): Promise<SyncedCalendarRecord | null> {
+function parseCalendarSummary(uid: string, data: Record<string, unknown>): SyncedCalendarRecord {
+  return {
+    ownerUid: uid,
+    source: data.source === 'google_oauth' || data.source === 'ics' ? data.source : 'none',
+    syncedAt: Number(data.syncedAt) || 0,
+    eventCount: Number(data.eventCount) || 0,
+    events: Array.isArray(data.events) ? data.events : [],
+  };
+}
+
+export async function fetchCalendarSummaryFromCloud(uid: string): Promise<SyncedCalendarRecord | null> {
   if (!firestoreDb) return null;
   const snap = await getDoc(doc(firestoreDb, 'users', uid, 'calendar', 'latest'));
-  if (!snap.exists()) return null;
-  const d = snap.data();
-  return {
-    ownerUid: String(d.ownerUid || uid),
-    source: d.source === 'google_oauth' || d.source === 'ics' ? d.source : 'none',
-    syncedAt: Number(d.syncedAt) || 0,
-    eventCount: Number(d.eventCount) || 0,
-    events: Array.isArray(d.events) ? (d.events as SyncedCalendarEventItem[]) : [],
-  };
+  return snap.exists() ? parseCalendarSummary(uid, snap.data()) : null;
+}
+
+export function subscribeCalendarSummary(uid: string, onChange: (record: SyncedCalendarRecord) => void): Unsubscribe {
+  if (!firestoreDb) return () => {};
+  return onSnapshot(doc(firestoreDb, 'users', uid, 'calendar', 'latest'), (snap) => {
+    if (snap.exists()) onChange(parseCalendarSummary(uid, snap.data()));
+  }, (error) => {
+    console.error('[Calendar] Could not read the account agenda:', error.code);
+  });
 }
 
 export function subscribeAppFeatureFlags(
@@ -1256,9 +1288,11 @@ export async function saveUserPrivacySettings(
   return safe;
 }
 
-export async function saveEvidenceRecordToCloud(uid: string, record: EvidenceRecord): Promise<void> {
-  if (!firestoreDb) return;
-  await setDoc(doc(firestoreDb, 'users', uid, 'evidence', record.id), {
+export async function saveEvidenceRecordToCloud(uid: string, record: EvidenceRecord, courseId?: string): Promise<void> {
+  const db = firestoreDb;
+  if (!db) throw new Error('Firestore unavailable');
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'users', uid, 'evidence', record.id), {
     ownerUid: uid,
     dimension: record.dimension,
     targetType: record.targetType,
@@ -1272,32 +1306,72 @@ export async function saveEvidenceRecordToCloud(uid: string, record: EvidenceRec
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
+  if (record.reviewStatus === 'submitted') {
+    batch.set(doc(db, 'submissions', record.id), {
+      uid,
+      courseId: courseId?.slice(0, 128) ?? '',
+      lessonId: record.targetId.slice(0, 128),
+      evidenceId: record.id,
+      type: 'assignment',
+      status: 'submitted',
+      passed: false,
+      submittedAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
 }
 
-export async function fetchUserEvidenceRecords(uid: string, maxCount = 80): Promise<EvidenceRecord[]> {
-  if (!firestoreDb) return [];
-  const q = query(collection(firestoreDb, 'users', uid, 'evidence'), limit(maxCount));
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => {
-    const data = d.data();
+function parseEvidenceRecord(id: string, uid: string, data: Record<string, unknown>): EvidenceRecord {
+  const timestamp = (value: unknown) => value && typeof (value as {toMillis?: unknown}).toMillis === 'function'
+    ? (value as {toMillis: () => number}).toMillis()
+    : 0;
+  return {
+    id, ownerUid: uid,
+    dimension: (data.dimension || 'BUSINESS') as EvidenceRecord['dimension'],
+    targetType: (data.targetType || 'dream_step') as EvidenceRecord['targetType'],
+    targetId: String(data.targetId || ''),
+    title: String(data.title || ''),
+    summary: String(data.summary || ''),
+    evidenceKind: (data.evidenceKind || 'reflection') as EvidenceRecord['evidenceKind'],
+    ...(typeof data.artifactUrl === 'string' && /^https?:\/\//i.test(data.artifactUrl) ? { artifactUrl: data.artifactUrl } : {}),
+    sourceTag: 'validated_evidence',
+    reviewStatus: (data.reviewStatus || 'draft') as EvidenceRecord['reviewStatus'],
+    ...(typeof data.reviewerFeedback === 'string' ? { reviewerFeedback: data.reviewerFeedback } : {}),
+    ...(typeof data.rubricScore === 'number' ? { rubricScore: data.rubricScore } : {}),
+    createdAt: timestamp(data.createdAt),
+    updatedAt: timestamp(data.updatedAt),
+  };
+}
+
+export function subscribeUserEvidenceRecords(uid: string, onChange: (records: EvidenceRecord[]) => void): Unsubscribe {
+  const db = firestoreDb;
+  if (!db) return () => {};
+  let evidence: EvidenceRecord[] = [];
+  let reviewResults = new Map<string, SubmissionReviewItem>();
+
+  const publish = () => onChange(evidence.map((record) => {
+    const review = reviewResults.get(record.id);
+    if (!review || review.status === 'submitted' || record.reviewStatus === 'draft') return record;
     return {
-      id: d.id,
-      ownerUid: String(data.ownerUid || uid),
-      dimension: (data.dimension || 'BUSINESS') as EvidenceRecord['dimension'],
-      targetType: (data.targetType || 'dream_step') as EvidenceRecord['targetType'],
-      targetId: String(data.targetId || ''),
-      title: String(data.title || ''),
-      summary: String(data.summary || ''),
-      evidenceKind: (data.evidenceKind || 'reflection') as EvidenceRecord['evidenceKind'],
-      ...(typeof data.artifactUrl === 'string' && data.artifactUrl ? { artifactUrl: data.artifactUrl } : {}),
-      sourceTag: 'validated_evidence',
-      reviewStatus: (data.reviewStatus || 'draft') as EvidenceRecord['reviewStatus'],
-      ...(typeof data.reviewerFeedback === 'string' ? { reviewerFeedback: data.reviewerFeedback } : {}),
-      ...(typeof data.rubricScore === 'number' ? { rubricScore: data.rubricScore } : {}),
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
+      ...record,
+      reviewStatus: review.status === 'graded' && review.passed ? 'approved' : 'revision_requested',
+      reviewerFeedback: review.feedback,
+      rubricScore: review.score,
     };
-  });
+  }));
+  const unsubscribeEvidence = onSnapshot(query(collection(db, 'users', uid, 'evidence'), orderBy('createdAt', 'desc'), limit(100)), (snapshot) => {
+    if (snapshot.empty && snapshot.metadata.fromCache) return;
+    evidence = snapshot.docs.map((item) => parseEvidenceRecord(item.id, uid, item.data()));
+    publish();
+  }, (error) => console.error('[Evidence] Could not read evidence:', error.code));
+  const unsubscribeReviews = onSnapshot(query(collection(db, 'submissions'), where('uid', '==', uid)), (snapshot) => {
+    reviewResults = new Map(snapshot.docs.map((item) => {
+      const review = parseSubmission(item.id, item.data());
+      return [review.evidenceId || review.id, review] as const;
+    }));
+    publish();
+  }, (error) => console.error('[Evidence] Could not read review statuses:', error.code));
+  return () => { unsubscribeEvidence(); unsubscribeReviews(); };
 }
 
 export async function saveVentureToCloud(
@@ -1366,25 +1440,35 @@ export interface SubmissionReviewItem {
   passed: boolean;
   score?: number;
   feedback?: string;
+  evidenceId?: string;
+  evidence?: EvidenceRecord;
+}
+
+function parseSubmission(id: string, data: Record<string, unknown>): SubmissionReviewItem {
+  return {
+    id,
+    uid: String(data.uid || ''),
+    courseId: String(data.courseId || ''),
+    lessonId: String(data.lessonId || ''),
+    type: data.type === 'quiz' ? 'quiz' : 'assignment',
+    status: data.status === 'graded' || data.status === 'revision_requested' ? data.status : 'submitted',
+    passed: Boolean(data.passed),
+    ...(typeof data.evidenceId === 'string' ? { evidenceId: data.evidenceId } : {}),
+    ...(typeof data.score === 'number' ? { score: data.score } : {}),
+    ...(typeof data.feedback === 'string' ? { feedback: data.feedback } : {}),
+  };
 }
 
 export async function fetchPendingSubmissionsForReview(maxCount = 50): Promise<SubmissionReviewItem[]> {
-  if (!firestoreDb) return [];
-  const snap = await getDocs(query(collection(firestoreDb, 'submissions'), limit(maxCount)));
-  return snap.docs.map((d) => {
-    const data = d.data();
-    return {
-      id: d.id,
-      uid: String(data.uid || ''),
-      courseId: String(data.courseId || ''),
-      lessonId: String(data.lessonId || ''),
-      type: data.type === 'quiz' ? 'quiz' : 'assignment',
-      status: (data.status || 'submitted') as SubmissionReviewItem['status'],
-      passed: Boolean(data.passed),
-      ...(typeof data.score === 'number' ? { score: data.score } : {}),
-      ...(typeof data.feedback === 'string' ? { feedback: data.feedback } : {}),
-    };
-  });
+  const db = firestoreDb;
+  if (!db) return [];
+  const snap = await getDocs(query(collection(db, 'submissions'), where('status', '==', 'submitted'), limit(maxCount)));
+  return Promise.all(snap.docs.map(async (item) => {
+    const review = parseSubmission(item.id, item.data());
+    if (!review.evidenceId) return review;
+    const evidence = await getDoc(doc(db, 'users', review.uid, 'evidence', review.evidenceId)).catch(() => null);
+    return evidence?.exists() ? { ...review, evidence: parseEvidenceRecord(evidence.id, review.uid, evidence.data()) } : review;
+  }));
 }
 
 export async function gradeSubmissionByMentor(

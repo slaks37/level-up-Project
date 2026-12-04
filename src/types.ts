@@ -205,6 +205,7 @@ export interface PlayerProfile {
   longestStreak?: number;
   longestTaskStreak?: number;
   longestWorkoutStreak?: number;
+  dailyQuestDate?: string;
   lastActiveStreakDate?: string;
   lastTaskStreakDate?: string;
   lastWorkoutStreakDate?: string;
@@ -257,7 +258,6 @@ export interface ProfessionPreset {
   classTitle: string;
   tags: string;
   stages: CareerStage[];
-  defaultShadows: PermanentSkill[];
 }
 
 export interface AIConfig {

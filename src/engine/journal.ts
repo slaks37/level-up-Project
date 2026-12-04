@@ -1,3 +1,4 @@
+import { getTodayDateKey } from './science';
 import { getActiveDreamStep, getCurrentDreamSteps, getNextRoadmapAction } from './coaching';
 import type {
   DailyLogEntry,
@@ -24,6 +25,7 @@ export interface CheckInInput {
   mood?: Mood;
   note: string;
   extraMinutes: number;
+  noteCompleted?: boolean;
 }
 interface JournalRecord {
   id: string;
@@ -43,9 +45,13 @@ export interface LoggedActivity extends JournalRecord {
 }
 export type JournalEntry = CheckIn | LoggedActivity;
 
+function isFinishedActivity(entry: JournalEntry): entry is LoggedActivity {
+  return entry.kind === 'activity' && !(entry.workout?.pain && entry.minutes === 0);
+}
+
 export function getJournalMoment(now = new Date()) {
   const hour = now.getHours();
-  const dateKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  const dateKey = getTodayDateKey(now);
   const phase: DayPhase = hour < 11 ? 'morning' : hour < 17 ? 'day' : 'evening';
   return { dateKey, phase };
 }
@@ -78,12 +84,15 @@ export function getDailyEvidence(entries: JournalEntry[], logs: DailyLogEntry[],
   const study = minutes('STUDY', closed?.studyMinutes);
   const fitness = minutes('FITNESS', closed?.fitnessMinutes);
   const extra = checks.filter((entry) => entry.phase !== 'morning').reduce((sum, entry) => sum + entry.extraMinutes, 0);
-  const manual = checks.filter((entry) => entry.phase !== 'morning').flatMap((entry) =>
+  const manual = checks.filter((entry) => entry.phase !== 'morning' && entry.noteCompleted).flatMap((entry) =>
     entry.note.split('\n').map((line) => line.trim()).filter(Boolean));
-  const finished = tasks.filter((task) => !(task.workout?.pain && task.minutes === 0));
+  const finished = tasks.filter(isFinishedActivity);
   const completed = [...new Set([...finished.map((task) => task.title), ...manual])];
+  const finishedTitles = new Set(finished.map((task) => task.title.trim().toLowerCase()));
+  const explicitManualCount = new Set(manual.map((title) => title.toLowerCase())
+    .filter((title) => !finishedTitles.has(title))).size;
   const pastSleep = new Map<string, number>();
-  for (const entry of entries) {
+  for (const entry of [...entries].sort((a, b) => b.dateKey.localeCompare(a.dateKey) || b.updatedAt - a.updatedAt)) {
     if (entry.kind === 'checkin' && entry.dateKey < dateKey && entry.sleepHours !== null && !pastSleep.has(entry.dateKey)) {
       pastSleep.set(entry.dateKey, entry.sleepHours);
     }
@@ -99,7 +108,7 @@ export function getDailyEvidence(entries: JournalEntry[], logs: DailyLogEntry[],
   const status = needsBreak ? 'rest' : shortSleep || shortPattern || busyDay || meal === 'skipped' ? 'watch' :
     energy === 'fresh' || energy === 'steady' || (sleep !== null && meal === 'varied') ? 'steady' : 'unknown';
   return { sleep, meal, mealNote, mealGroups, mealEnjoyment, energy, mood, work, study, fitness, extra, minutesTotal, completed, recentSleep, shortSleep, shortPattern, busyDay, status,
-    completedCount: Math.max(finished.length, closed?.completedTasks ?? 0),
+    completedCount: Math.max(finished.length + explicitManualCount, closed?.completedTasks ?? 0),
     plan: checks.find((entry) => entry.phase === 'morning')?.note ?? '' } as const;
 }
 
@@ -148,12 +157,14 @@ export function getGrowthActions(player: PlayerProfile, logs: DailyLogEntry[], e
   const skills = [...player.shadows].sort((a, b) => b.totalMinutes - a.totalMinutes);
   const forming = Object.values(player.skillProgress).filter((skill) => !skill.unlocked)
     .sort((a, b) => b.totalMinutes - a.totalMinutes || b.sessions - a.sessions);
+  const completedActivities = entries.filter(isFinishedActivity);
   const activeDates = new Set([
     ...logs.filter((entry) => entry.completedTasks || entry.studyMinutes || entry.workMinutes || entry.fitnessMinutes).map((entry) => entry.dateKey),
-    ...entries.filter((entry) => entry.kind === 'activity' || (entry.phase !== 'morning' && entry.note.trim())).map((entry) => entry.dateKey),
+    ...completedActivities.map((entry) => entry.dateKey),
+    ...entries.filter((entry) => entry.kind === 'checkin' && entry.noteCompleted && entry.phase !== 'morning' && entry.note.trim()).map((entry) => entry.dateKey),
   ]);
   const dayCount = activeDates.size;
-  const latestActivity = entries.find((entry): entry is LoggedActivity => entry.kind === 'activity' && !(entry.workout?.pain && entry.minutes === 0));
+  const latestActivity = completedActivities[0];
   const recentPlan = evidence.plan.split('\n')[0].slice(0, 90).trim();
   const results: GrowthNewsItem[] = [];
   if (active) results.push({
@@ -179,8 +190,8 @@ export function getGrowthActions(player: PlayerProfile, logs: DailyLogEntry[], e
   results.push({ id: 'review-activity', tag: id ? 'Refleksi progres' : 'Progress review',
     title: id ? 'Pilih langkah berikutnya' : 'Choose a next step',
     summary: id
-      ? `Ada aktivitas di ${dayCount} hari dalam riwayat yang tersedia. ${recentPlan ? `Rencana pagimu: ${recentPlan}.` : latestActivity ? `Aktivitas terakhir: ${latestActivity.title}. Pilih hasil yang bisa kamu lanjutkan.` : 'Pilih satu hasil kecil yang paling mendekatkanmu ke tujuan.'}`
-      : `Activity is recorded on ${dayCount} days in your available history. ${recentPlan ? `Your morning plan: ${recentPlan}.` : latestActivity ? `Latest activity: ${latestActivity.title}. Pick a result you can build on.` : 'Pick a small deliverable that moves you toward your goal.'}`,
+      ? `Ada aktivitas di ${dayCount} hari dalam riwayat yang tersedia. ${latestActivity ? `Aktivitas terakhir: ${latestActivity.title}. Pilih hasil yang bisa kamu lanjutkan.` : recentPlan ? `Rencana pagimu: ${recentPlan}.` : 'Pilih satu hasil kecil yang paling mendekatkanmu ke tujuan.'}`
+      : `Activity is recorded on ${dayCount} days in your available history. ${latestActivity ? `Latest activity: ${latestActivity.title}. Pick a result you can build on.` : recentPlan ? `Your morning plan: ${recentPlan}.` : 'Pick a small deliverable that moves you toward your goal.'}`,
     actionTask: id ? 'Tinjau aktivitas terakhir dan pilih satu prioritas' : 'Review recent activity and choose one priority' });
   return results;
 }

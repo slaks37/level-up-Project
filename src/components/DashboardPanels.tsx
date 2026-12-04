@@ -32,6 +32,7 @@ import { tr } from '../data/i18n';
 import { DEFAULT_COIN_ECONOMY, getActiveStage, getEffectiveStreak, getTodayDateKey } from '../engine/science';
 import { getCurrentDreamSteps, getRoadmapActions, type DailyTaskSuggestion } from '../engine/coaching';
 import { getDimensionLabel, inferQuestDimension } from '../engine/v2/dimensions';
+import type { EvidenceRecord } from '../engine/v2/evidence';
 import { PromoNewsPanel } from './PromoNewsPanel';
 
 // =========================================================================
@@ -249,6 +250,7 @@ export const DreamRoadmapPanel: React.FC<{
   onToggleStep: (stepId: string) => void;
   onDeleteStep: (stepId: string) => void;
   onSubmitStepEvidence?: (step: DreamStep) => void;
+  evidenceRecords?: EvidenceRecord[];
 }> = ({
   player,
   lang,
@@ -262,6 +264,7 @@ export const DreamRoadmapPanel: React.FC<{
   onToggleStep,
   onDeleteStep,
   onSubmitStepEvidence,
+  evidenceRecords = [],
 }) => {
   const currentSteps = getCurrentDreamSteps(player);
   const archivedSteps = player.dreamSteps.filter((step) => step.archived);
@@ -356,6 +359,9 @@ export const DreamRoadmapPanel: React.FC<{
 
           <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
             {currentSteps.map((step) => {
+              const reviewStatus = evidenceRecords.find((record) =>
+                record.targetType === 'dream_step' && record.targetId === step.id && record.reviewStatus !== 'draft',
+              )?.reviewStatus ?? step.evidenceStatus;
               const stepPct = step.completed
                 ? 100
                 : Math.min(
@@ -431,7 +437,7 @@ export const DreamRoadmapPanel: React.FC<{
                         </p>
                       )}
 
-                      {(step.dimension || step.evidenceRequirement) && (
+                      {(step.dimension || step.evidenceRequirement || onSubmitStepEvidence) && (
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
                           {step.dimension && (
                             <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-200">
@@ -449,9 +455,10 @@ export const DreamRoadmapPanel: React.FC<{
                               onClick={() => onSubmitStepEvidence(step)}
                               className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white"
                             >
-                              {step.evidenceStatus === 'submitted'
-                                ? (lang === 'id' ? '✓ Bukti Terkirim' : '✓ Proof Sent')
-                                : (lang === 'id' ? '+ Kirim Bukti' : '+ Log Proof')}
+                              {reviewStatus === 'approved' ? (lang === 'id' ? 'Bukti disetujui' : 'Proof approved')
+                                : reviewStatus === 'revision_requested' ? (lang === 'id' ? 'Bukti perlu revisi' : 'Proof needs revision')
+                                : reviewStatus === 'submitted' ? (lang === 'id' ? 'Bukti menunggu tinjauan' : 'Proof awaiting review')
+                                : (lang === 'id' ? 'Kirim bukti' : 'Log proof')}
                             </button>
                           )}
                         </div>

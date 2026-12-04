@@ -159,3 +159,25 @@ export async function importCalendarFile(file: File): Promise<CalendarEvent[]> {
   }
   return list.sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).slice(-100);
 }
+
+export function readImportedCalendar(owner: string): CalendarEvent[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('levelup_calendar_import:' + owner) || '[]');
+    return Array.isArray(parsed) ? parsed.filter((event) =>
+      event && typeof event.id === 'string' && typeof event.title === 'string' &&
+      typeof event.start === 'string' && typeof event.end === 'string',
+    ).slice(0, 100) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function cacheImportedCalendar(owner: string, events: CalendarEvent[]) {
+  try {
+    const key = 'levelup_calendar_import:' + owner;
+    if (events.length) localStorage.setItem(key, JSON.stringify(events));
+    else localStorage.removeItem(key);
+  } catch {
+    // The open session can still use the agenda.
+  }
+}

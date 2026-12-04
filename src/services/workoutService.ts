@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { collection, doc, getDocs, limit, orderBy, query, runTransaction, startAfter, type QueryDocumentSnapshot } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, runTransaction, startAfter, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { getPlayerFirestore } from './firebaseService';
 import type { WorkoutDraft, WorkoutRecord, WorkoutTemplate } from '../engine/gym/workout';
 
@@ -120,13 +120,30 @@ export function useWorkoutData(uid?: string, enabled = true) {
   useEffect(() => {
     setSnapshot({key,data:load(key)}); setSyncError(''); setHasMore(false);
     if (!enabled) return;
-    const loadCloud = () => { void refresh(); void flush(); };
-    const external = (event:StorageEvent) => { if (event.key === key) setSnapshot({key,data:load(key)}); };
-    loadCloud();
-    window.addEventListener('online',loadCloud);
-    window.addEventListener('storage',external);
-    return () => { window.removeEventListener('online',loadCloud); window.removeEventListener('storage',external); };
-  },[key,enabled,flush,refresh]);
+    const db = getPlayerFirestore();
+    let unsubscribe: (() => void) | undefined;
+    if (db && uid) {
+      const recent = query(collection(db, 'users', uid, 'workoutSessions'), orderBy('finishedAt', 'desc'), limit(pageSize));
+      unsubscribe = onSnapshot(recent, (result) => {
+        write((data) => ({ ...data, records: mergeRecords(data.records, result.docs.map(recordFromDoc), data.pending) }));
+        if (cursor.current?.key !== key) {
+          const last = result.docs.at(-1);
+          cursor.current = last ? { key, after: last } : null;
+          setHasMore(result.size === pageSize);
+        }
+      }, () => setSyncError('cloud'));
+    }
+    const retry = () => { void flush(); };
+    const external = (event: StorageEvent) => { if (event.key === key) setSnapshot({ key, data: load(key) }); };
+    retry();
+    window.addEventListener('online', retry);
+    window.addEventListener('storage', external);
+    return () => {
+      unsubscribe?.();
+      window.removeEventListener('online', retry);
+      window.removeEventListener('storage', external);
+    };
+  }, [key, enabled, flush, uid, write]);
 
   return {
     ...visible, syncError, hasMore, loading,

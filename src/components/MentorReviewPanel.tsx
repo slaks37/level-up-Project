@@ -50,16 +50,17 @@ export const MentorReviewPanel: React.FC<MentorReviewPanelProps> = ({
 
   const handleGrade = async (item: SubmissionReviewItem, approve: boolean) => {
     const score = Math.max(0, Math.min(100, Number(scoreMap[item.id] ?? (approve ? 85 : 55))));
-    const feedback = (feedbackMap[item.id] || '').trim() || (approve ? 'Bukti terverifikasi sesuai rubrik.' : 'Mohon lengkapi bukti lapangan.');
+    const passed = approve && score >= 70;
+    const feedback = (feedbackMap[item.id] || '').trim() || (passed ? 'Bukti terverifikasi sesuai rubrik.' : 'Mohon lengkapi bukti lapangan.');
     try {
       await gradeSubmissionByMentor(cloudUser, item.id, {
-        status: approve ? 'graded' : 'revision_requested',
-        passed: approve && score >= 70,
+        status: passed ? 'graded' : 'revision_requested',
+        passed,
         score,
         feedback,
       });
       onNotify(
-        approve
+        passed
           ? (id ? `Pengumpulan disetujui (skor ${score})!` : `Submission approved (score ${score})!`)
           : (id ? 'Permintaan revisi dikirim ke peserta.' : 'Revision requested from learner.'),
         'success'
@@ -130,8 +131,8 @@ export const MentorReviewPanel: React.FC<MentorReviewPanelProps> = ({
           {submissions.length === 0 ? (
             <p className="rounded border border-slate-200 bg-slate-50 p-4 text-center text-slate-500">
               {id
-                ? 'Saat ada tugas Academy yang dikirim untuk ditinjau, kamu bisa membukanya di sini.'
-                : 'When a learner submits Academy work for review, you can open it here.'}
+                ? 'Bukti dari pemain yang dikirim untuk ditinjau akan muncul di sini.'
+                : 'Evidence submitted by players for review will appear here.'}
             </p>
           ) : (
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
@@ -139,12 +140,16 @@ export const MentorReviewPanel: React.FC<MentorReviewPanelProps> = ({
                 <div key={item.id} className="rounded border border-slate-200 bg-slate-50 p-2.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[10px] font-bold text-slate-800 truncate">
-                      {item.courseId} · {item.lessonId} ({item.uid.slice(0, 8)})
+                      {item.evidence?.title ?? (item.courseId + ' · ' + item.lessonId)}
                     </span>
                     <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 uppercase">
                       {item.status}
                     </span>
                   </div>
+                  {item.evidence && <div className="space-y-1">
+                    <p className="whitespace-pre-wrap break-words text-slate-700">{item.evidence.summary}</p>
+                    {item.evidence.artifactUrl && <a href={item.evidence.artifactUrl} target="_blank" rel="noreferrer" className="text-sky-800 underline">{id ? 'Buka bukti pendukung' : 'Open supporting evidence'}</a>}
+                  </div>}
                   <div className="flex flex-wrap gap-1.5 items-center">
                     <input
                       type="number"

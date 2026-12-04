@@ -644,7 +644,7 @@ service cloud.firestore {
         'career', 'gym',
         'taskStreak', 'workoutStreak', 'longestStreak',
         'longestTaskStreak', 'longestWorkoutStreak',
-        'lastActiveStreakDate', 'lastTaskStreakDate', 'lastWorkoutStreakDate',
+        'lastActiveStreakDate', 'lastTaskStreakDate', 'lastWorkoutStreakDate', 'dailyQuestDate',
         'pathwayId', 'purposeStatement', 'awakeningV2Completed',
         'availableResources', 'preferredActiveDays', 'skillSelfRatings',
         'competencyLevel', 'competencyPoints', 'businessLevel',
@@ -655,6 +655,7 @@ service cloud.firestore {
       let keys = data.keys();
       return keys.hasAll(allowedFields) && keys.hasOnly(allowedFields.concat(optionalFields)) &&
         data.ownerUid == userId && isIntInRange(data.schemaVersion, 1, 4) && data.updatedAt is timestamp &&
+        (!('dailyQuestDate' in data) || isValidDateKey(data.dailyQuestDate)) &&
         data.gender in ['male', 'female'] &&
         isStrMax(data.name, 100) && isStrMax(data.goal, 300) &&
         isStrMax(data.city, 100) && isStrMax(data.rewardInterest, 300) &&
@@ -724,7 +725,7 @@ service cloud.firestore {
         data.updatedAt is int && data.updatedAt >= 0 &&
         (
           (data.kind == 'checkin' &&
-            data.keys().hasOnly(base.concat(checkIn).concat(['mealEnjoyment', 'mealGroups', 'mood'])) && data.keys().hasAll(base.concat(checkIn)) &&
+            data.keys().hasOnly(base.concat(checkIn).concat(['mealEnjoyment', 'mealGroups', 'mood', 'noteCompleted'])) && data.keys().hasAll(base.concat(checkIn)) &&
             data.phase in ['morning', 'day', 'evening'] && entryId == data.dateKey + '-' + data.phase &&
             (data.sleepHours == null || isNumberInRange(data.sleepHours, 0, 24)) &&
             data.meal in ['', 'skipped', 'partial', 'varied'] &&
@@ -735,6 +736,7 @@ service cloud.firestore {
             data.energy in ['', 'fresh', 'steady', 'tired'] &&
             (!('mood' in data) || data.mood in ['', 'calm', 'hopeful', 'grateful', 'anxious', 'overwhelmed', 'sad', 'mixed', 'neutral']) &&
             data.note is string && data.note.size() <= 1500 &&
+            (!('noteCompleted' in data) || (data.noteCompleted is bool && (data.phase != 'morning' || !data.noteCompleted))) &&
             isIntInRange(data.extraMinutes, 0, 1440)
           ) ||
           (data.kind == 'activity' &&
@@ -950,7 +952,7 @@ service cloud.firestore {
         isIntInRange(nextData.progressPct, 0, 100);
     }
 
-    function isValidSubmissionCreate(data) {
+    function isValidSubmissionCreate(data, submissionId) {
       return data.uid == request.auth.uid &&
         data.type in ['quiz', 'assignment'] &&
         data.status == 'submitted' &&
@@ -958,13 +960,23 @@ service cloud.firestore {
         !('score' in data) &&
         !('gradedBy' in data) &&
         !('gradedAt' in data) &&
-        data.submittedAt is timestamp;
+        data.submittedAt is timestamp &&
+        (!('evidenceId' in data) || isLinkedEvidenceSubmission(data, submissionId));
+    }
+
+    function isLinkedEvidenceSubmission(data, submissionId) {
+      let evidence = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/evidence/$(submissionId)).data;
+      return data.type == 'assignment' && data.evidenceId == submissionId &&
+        data.keys().hasOnly(['uid','courseId','lessonId','evidenceId','type','status','passed','submittedAt']) &&
+        isStrMax(data.courseId, 128) && isValidString(data.lessonId, 1, 128) &&
+        evidence.ownerUid == request.auth.uid && evidence.reviewStatus == 'submitted' &&
+        evidence.targetId == data.lessonId &&
+        (data.courseId == '' || evidence.targetType == 'assignment');
     }
 
     function isValidSubmissionGrade(nextData, prevData) {
-      return nextData.uid == prevData.uid &&
-        nextData.type == prevData.type &&
-        nextData.submittedAt == prevData.submittedAt &&
+      return prevData.status == 'submitted' &&
+        nextData.diff(prevData).affectedKeys().hasOnly(['status','passed','score','feedback','gradedBy','gradedAt']) &&
         nextData.status in ['graded', 'revision_requested'] &&
         nextData.gradedBy == request.auth.uid &&
         nextData.passed is bool &&
@@ -1191,9 +1203,9 @@ service cloud.firestore {
         allow create, update, delete: if false;
       }
 
-      // Evidence Vault (owner & staff read; owner draft/submit lifecycle only; never self-approved)
+      // Owners read their evidence. Admins can read evidence shared for review.
       match /evidence/{evidenceId} {
-        allow get, list: if isOwner(userId) || isStaff();
+        allow get, list: if isOwner(userId) || (isAdmin() && resource.data.reviewStatus == 'submitted');
         allow create: if isOwner(userId) &&
           uidUnchanged(userId) &&
           isValidEvidenceDraft(request.resource.data, userId);
@@ -1299,7 +1311,7 @@ service cloud.firestore {
     // Quiz & practical assignment submissions (learners submit ungraded; admin grades)
     match /submissions/{submissionId} {
       allow get, list: if isStaff() || (isAuthenticated() && resource.data.uid == request.auth.uid);
-      allow create: if isAuthenticated() && isValidSubmissionCreate(request.resource.data);
+      allow create: if isAuthenticated() && isValidSubmissionCreate(request.resource.data, submissionId);
       allow update: if isAdmin() && isValidSubmissionGrade(request.resource.data, resource.data);
       allow delete: if false;
     }

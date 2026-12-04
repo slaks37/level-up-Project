@@ -25,6 +25,7 @@ const env={...process.env,VITE_FIREBASE_API_KEY:'demo-key',VITE_FIREBASE_PROJECT
   VITE_FIREBASE_AUTH_DOMAIN:'localhost',VITE_LOCAL_AUTH_EMULATOR:authHost,VITE_LOCAL_FIRESTORE_EMULATOR:dbHost,VITE_AI_PROXY_URL:'',VITE_AI_API_KEY:''};
 const vite=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','4179','--strictPort'],{env,stdio:'inherit'});
 const output=process.env.GYM_EVIDENCE_DIR || '/tmp/levelup-gym-evidence';
+const videoDir = process.env.GYM_VIDEO_DIR;
 let browser;
 let lastPage;
 const waitFor = async (fn,label) => {
@@ -49,7 +50,7 @@ try {
   await waitFor(async()=>fetch(url).then(response=>response.ok).catch(()=>false),'Vite never became ready');
   await mkdir(output,{recursive:true});
   browser=await chromium.launch({headless:true,executablePath:process.env.GYM_BROWSER_PATH||undefined});
-  const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'Asia/Jakarta',serviceWorkers:'block'});
+  const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'Asia/Jakarta',serviceWorkers:'block', ...(videoDir ? { recordVideo: { dir: videoDir, size: { width: 390, height: 844 } } } : {})});
   const page=await login(phone,'id');
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -110,7 +111,7 @@ try {
   const sessions=collection(db,'users',uid,'workoutSessions');
   await waitFor(async()=> (await getDocs(sessions)).size===1,'Offline completion did not sync exactly once');
   assert.equal((await getDoc(profileRef)).data().gold,gold);
-  const desktop=await browser.newContext({viewport:{width:1366,height:950},timezoneId:'Asia/Jakarta',serviceWorkers:'block'});
+  const desktop=await browser.newContext({viewport:{width:1366,height:950},timezoneId:'Asia/Jakarta',serviceWorkers:'block', ...(videoDir ? { recordVideo: { dir: videoDir, size: { width: 1366, height: 950 } } } : {})});
   const second=await login(desktop,'en');
   await second.getByRole('heading',{name:'Gym & Wellness'}).waitFor();
   if (await second.getByRole('button',{name:'Later',exact:true}).isVisible()) await click(second,'Later');
@@ -156,6 +157,14 @@ try {
   await nav(second,'Gym');
   await second.screenshot({path:output+'/desktop-gym.png',fullPage:true});
   assert.deepEqual(errors,[]);
+  await phone.close();
+  await desktop.close();
+  if (videoDir) {
+    await page.video().saveAs(videoDir + '/04-gym-ponsel.webm');
+    await second.video().saveAs(videoDir + '/05-gym-perangkat-kedua.webm');
+    await page.video().delete();
+    await second.video().delete();
+  }
   console.log('PASS signed-in Gym onboarding, plan, set logging, timer, reload, offline completion, sync, correction, delete and legacy navigation');
 } catch(error) {
   if(lastPage) await lastPage.screenshot({path:output+'/debug.png',fullPage:true}).catch(()=>{});

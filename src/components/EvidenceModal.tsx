@@ -51,7 +51,7 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
   const [artifactUrl, setArtifactUrl] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const related = existingEvidence.filter((e) => e.targetId === defaultTargetId).slice(0, 5);
+  const related = existingEvidence.filter((e) => e.targetType === defaultTargetType && e.targetId === defaultTargetId).slice(0, 5);
 
   const handleSave = async (submitNow: boolean) => {
     if (!title.trim() || !summary.trim()) return;
@@ -172,11 +172,19 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
               {id ? 'Bukti Terkait Sebelumnya' : 'Previous Linked Evidence'}
             </p>
             {related.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-2 text-[11px] bg-white px-2 py-1 rounded border border-slate-200">
-                <span className="font-semibold text-slate-800 truncate">{item.title}</span>
-                <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 uppercase shrink-0">
-                  {item.reviewStatus}
-                </span>
+              <div key={item.id} className="space-y-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-800">{item.title}</span>
+                  <span className="shrink-0 rounded bg-sky-100 px-1.5 py-0.5 font-semibold text-sky-950">
+                    {{
+                      draft: id ? 'Draf' : 'Draft',
+                      submitted: id ? 'Menunggu tinjauan' : 'Waiting for review',
+                      approved: id ? 'Disetujui' : 'Approved',
+                      revision_requested: id ? 'Perlu revisi' : 'Revision requested',
+                    }[item.reviewStatus]}
+                  </span>
+                </div>
+                {item.reviewerFeedback && <p className="text-slate-700">{item.reviewerFeedback}</p>}
               </div>
             ))}
           </div>

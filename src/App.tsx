@@ -21,9 +21,9 @@ import type {
   QuestFilter,
   SharedAIPublicConfig,
   SyncStatus,
+  SyncedCalendarRecord,
 } from './types';
 import {
-  advanceStreakCounter,
   applyExpAndLevelUp,
   applyQuestCompletion,
   calculateBiometrics,
@@ -39,6 +39,7 @@ import {
 } from './engine/science';
 import { tr } from './data/i18n';
 import { activityMessage } from './data/journeyCopy';
+import { advanceDailyPlan, MAX_DAILY_QUESTS, summarizeActivityDay } from './engine/dailyPlan';
 import { buildUserTelemetrySummary } from './engine/analytics';
 import {
   loadAIConfig,
@@ -58,21 +59,22 @@ import {
   deleteProfileFromCloud,
   fetchCoinTransactions,
   fetchRecentDailyLogs,
-  fetchUserEvidenceRecords,
   initFirebaseFromConfig,
   initializeCloudProfile,
   isFirebaseReady,
   recordCoinTransaction,
   saveCalendarSummaryToCloud,
-  saveDailyLogToCloud,
+  saveDailySummaryToCloud,
   saveEvidenceRecordToCloud,
   saveProfileToCloud,
   saveUserPrivacySettings,
   subscribeAppFeatureFlags,
   subscribeAuth,
+  subscribeCalendarSummary,
   subscribeCoinEconomyConfig,
   subscribeProfileFromCloud,
   subscribeSharedAIPublicConfig,
+  subscribeUserEvidenceRecords,
   subscribeUserPrivacySettings,
   syncUserTelemetrySummary,
   upsertUserMeta,
@@ -104,10 +106,10 @@ import { MobileNav } from './components/MobileNav';
 import { AuthView } from './components/AuthView';
 import { AwakeningView } from './components/AwakeningView';
 import { buildCapturedTargetPlan, getActiveDreamStep, getCurrentDreamSteps, getRoadmapActions, planDailyFocus, type DailyTaskSuggestion } from './engine/coaching';
-import type { CalendarEvent } from './services/googleCalendar';
+import { cacheImportedCalendar, readImportedCalendar, type CalendarEvent } from './services/googleCalendar';
 import { CareerCoach, CoachSetupModal, GymCoach } from './components/CoachPanels';
 import { BodyConditionPanel, DailyCheckInModal, DailyReflectionCard, NutritionPanel, type CheckInCaptureOptions } from './components/JournalPanels';
-import { deriveWellnessConditions, getDailyEvidence, getGrowthActions, getJournalMoment, mergeJournal, type CheckIn, type CheckInInput, type DayPhase } from './engine/journal';
+import { getDailyEvidence, getGrowthActions, getJournalMoment, mergeJournal, type CheckIn, type CheckInInput, type DayPhase } from './engine/journal';
 import { createDailyReflection } from './engine/reflection';
 import { loadGuestJournal, useJournal } from './services/useJournal';
 import { avatarOwnerKey, deleteAvatarPhoto } from './services/avatarStorage';
@@ -175,6 +177,7 @@ type ActiveModal =
       dimension: DevelopmentDimension;
       targetType: EvidenceTargetType;
       targetId: string;
+      courseId?: string;
       title: string;
     }
   | { type: 'reset' }
@@ -199,7 +202,7 @@ export default function App() {
   );
   const [dailyLogs, setDailyLogs] = useState<DailyLogEntry[]>(() => loadLocalLogs());
   const [now, setNow] = useState(Date.now);
-  const [agenda, setAgenda] = useState<{ owner: string; events: CalendarEvent[] }>();
+  const [agenda, setAgenda] = useState<{ owner: string; source: SyncedCalendarRecord['source']; events: CalendarEvent[] }>();
   const promptedCheckIns = useRef(new Set<string>());
   const promptedGym = useRef(new Set<string>());
   const [aiConfig, setAIConfig] = useState<AIConfig>(() => loadAIConfig());
@@ -254,6 +257,8 @@ export default function App() {
   const [firebaseVersion, setFirebaseVersion] = useState(0);
   const [cloudProfileReady, setCloudProfileReady] = useState(false);
   const [savingNewProfile, setSavingNewProfile] = useState(false);
+  const [savingDay, setSavingDay] = useState(false);
+  const daySaveInFlight = useRef(false);
 
   // Refs for clean async sync without echo loops
   const playerRef = useRef<PlayerProfile | null>(player);
@@ -316,7 +321,8 @@ export default function App() {
     };
   }, []);
 
-  const commitPlayerChange = useCallback((next: PlayerProfile) => {
+  const commitPlayerChange = useCallback((profile: PlayerProfile) => {
+    const next = advanceDailyPlan(profile, getTodayDateKey());
     const uid = cloudUserRef.current?.uid;
     playerRef.current = next;
     setPlayer(next);
@@ -381,6 +387,7 @@ export default function App() {
     let unsubCoinEconomy: (() => void) | null = null;
     let unsubFeatureFlags: (() => void) | null = null;
     let unsubPrivacy: (() => void) | null = null;
+    let unsubEvidence: (() => void) | null = null;
     let unsubRole: (() => void) | null = null;
     let cancelled = false;
     let activeUid: string | undefined;
@@ -448,6 +455,9 @@ export default function App() {
           unsubPrivacy = null;
         }
 
+        unsubEvidence?.();
+        unsubEvidence = null;
+
         if (!user) {
           setAdminRole(null);
           setIsUnverifiedBootstrapAdmin(false);
@@ -490,14 +500,11 @@ export default function App() {
         });
         setPrivacySettings(loadLocalPrivacySettings(user.uid));
         setEvidenceList(loadLocalEvidence(user.uid));
-        void fetchUserEvidenceRecords(user.uid, 80)
-          .then((cloudEv) => {
-            if (!cancelled && activeUid === user.uid && cloudEv.length > 0) {
-              setEvidenceList(cloudEv);
-              saveLocalEvidence(cloudEv, user.uid);
-            }
-          })
-          .catch(() => {});
+        unsubEvidence = subscribeUserEvidenceRecords(user.uid, (records) => {
+          if (cancelled || activeUid !== user.uid) return;
+          setEvidenceList(records);
+          saveLocalEvidence(records, user.uid);
+        });
         unsubPrivacy = subscribeUserPrivacySettings(user.uid, (settings) => {
           if (!cancelled && activeUid === user.uid) {
             setPrivacySettings(settings);
@@ -557,6 +564,7 @@ export default function App() {
       if (unsubCoinEconomy) unsubCoinEconomy();
       if (unsubFeatureFlags) unsubFeatureFlags();
       if (unsubPrivacy) unsubPrivacy();
+      unsubEvidence?.();
       unsubRole?.();
     };
   }, [firebaseVersion]);
@@ -600,7 +608,8 @@ export default function App() {
         const actions = byId.get(step.id);
         if (!actions || step.archived || step.completed || !profile.dreamSteps.some((original) => original.id === step.id && original.title === step.title)) return step;
         const oldActions = getRoadmapActions(step, lang).map((action) => action.slice(0, 140));
-        const assigned = latest.quests.filter((quest) => quest.dreamStepId === step.id && oldActions.includes(quest.title)).map((quest) => quest.title);
+        const existingActionTitles = new Set([...oldActions, ...getRoadmapActions(step, lang === 'id' ? 'en' : 'id').map((action) => action.slice(0, 140))]);
+        const assigned = latest.quests.filter((quest) => quest.dreamStepId === step.id && existingActionTitles.has(quest.title)).map((quest) => quest.title);
         const preserved = new Set([...(step.completedActions || []), ...assigned]);
         const combined = [...new Set([...preserved, ...actions])].slice(0, 6);
         if (combined.length === oldActions.length && combined.every((action, index) => action === oldActions[index])) return step;
@@ -679,11 +688,17 @@ export default function App() {
   const handleConfirmCompleteQuest = (quest: Quest, qty: number, rpe: number, workout?: WorkoutFeedback) => {
     if (!player) return;
     const { dateKey } = getJournalMoment();
-    if (completedGym.some(record=>record.dateKey === dateKey && matchingQuest(record,quest))) return;
+    const current = advanceDailyPlan(playerRef.current ?? player, dateKey);
+    const journalId = dateKey + '-task-' + encodeURIComponent(quest.id);
+    const alreadyLogged = journal.records.some((entry) => entry.id === journalId && entry.kind === 'activity' && entry.minutes > 0);
+    if (alreadyLogged || completedGym.some(record=>record.dateKey === dateKey && matchingQuest(record,quest))) {
+      setModal(null);
+      return;
+    }
     const cfg = coinConfigRef.current;
     const symbol = cfg.coinSymbol || 'KOIN';
     if (workout?.pain && qty <= 0) {
-      journal.save({ id: dateKey + '-task-' + encodeURIComponent(quest.id), dateKey, kind: 'activity',
+      journal.save({ id: journalId, dateKey, kind: 'activity',
         title: (quest.title + (lang === 'id' ? ' (dihentikan)' : ' (stopped)')).slice(0, 140), category: 'FITNESS',
         minutes: 0, updatedAt: Date.now(), workout });
       setModal(null);
@@ -701,10 +716,10 @@ export default function App() {
         autoCompletedStepTitle,
         taskStreakIncremented,
         workoutStreakIncremented,
-      } = applyQuestCompletion(player, quest.id, qty, rpe, lang, cfg, dateKey);
+      } = applyQuestCompletion(current, quest.id, qty, rpe, lang, cfg, dateKey);
 
       journal.save({
-        id: dateKey + '-task-' + encodeURIComponent(quest.id),
+        id: journalId,
         dateKey,
         kind: 'activity',
         title: quest.title.slice(0, 140),
@@ -713,15 +728,19 @@ export default function App() {
         updatedAt: Date.now(),
         ...(workout ? { workout } : {}),
       });
-      const dreamSteps = nextPlayer.dreamSteps.map((step) => step.id === quest.dreamStepId &&
-        getRoadmapActions(step, lang).some((action) => action.slice(0, 140) === quest.title)
-        ? { ...step, completedActions: [...new Set([...(step.completedActions || []), quest.title])].slice(0, 30) }
-        : step);
+      const dreamSteps = nextPlayer.dreamSteps.map((step) => {
+        if (step.id !== quest.dreamStepId || step.archived) return step;
+        const actions = getRoadmapActions(step, lang);
+        const otherActions = step.actions?.length ? [] : getRoadmapActions(step, lang === 'id' ? 'en' : 'id');
+        if (![...actions, ...otherActions].some((action) => action.slice(0, 140) === quest.title)) return step;
+        const selected = actions.some((action) => action.slice(0, 140) === quest.title) ? actions : otherActions;
+        return { ...step, actions: selected, completedActions: [...new Set([...(step.completedActions || []), quest.title])].slice(0, 30) };
+      });
       commitPlayerChange({ ...nextPlayer, dreamSteps });
       setModal(null);
 
       // Record coin audit transactions
-      let runningBalance = player.gold;
+      let runningBalance = current.gold;
       if (result.goldEarned > 0) {
         runningBalance += result.goldEarned;
         logCoinActivity(
@@ -831,9 +850,6 @@ export default function App() {
         ...step,
         completed: nextDone,
         rewarded: nextDone ? true : step.rewarded,
-        completedMinutes: nextDone
-          ? Math.max(step.completedMinutes, step.targetMinutes)
-          : step.completedMinutes,
       };
     });
 
@@ -879,102 +895,46 @@ export default function App() {
     commitPlayerChange(updated);
   };
 
-  const handleConfirmCompleteDay = () => {
-    if (!player) return;
-    const cfg = coinConfigRef.current;
-    const symbol = cfg.coinSymbol || 'KOIN';
-    const todayKey = getTodayDateKey();
-    const completedCount = player.quests.filter((q) => q.completed).length;
-    const qualifiesBonus = completedCount >= 1;
-    const alreadyClaimedToday = dailyLogs.some((l) => l.dateKey === todayKey && l.goldEarned > 0);
-    const streakRes = qualifiesBonus
-      ? advanceStreakCounter(player.streak, player.longestStreak, player.lastActiveStreakDate, todayKey)
-      : {
-          count: player.streak,
-          longest: player.longestStreak ?? player.streak,
-          lastDate: player.lastActiveStreakDate || '',
-          incremented: false,
-        };
-    const nextStreak = streakRes.count;
-    const bonusExp = qualifiesBonus && !alreadyClaimedToday ? 15 : 0;
-    const bonusGold = qualifiesBonus && !alreadyClaimedToday ? Math.max(0, Math.round(cfg.pointPerDayClear)) : 0;
-
-    const todayEvidence = getDailyEvidence(journal.records, dailyLogs, todayKey, player.age);
-    const { sleepCondition, nutritionCondition } = deriveWellnessConditions(
-      todayEvidence,
-      player.sleepCondition,
-      player.nutritionCondition
-    );
-
-    const logEntry: DailyLogEntry = {
-      dateKey: todayKey,
-      completedTasks: completedCount,
-      totalTasks: player.quests.length,
-      studyMinutes: player.dailyDurationLog.study,
-      workMinutes: player.dailyDurationLog.work,
-      fitnessMinutes: player.dailyDurationLog.fitness,
-      expEarned: bonusExp,
-      goldEarned: bonusGold,
-      streakAfter: nextStreak,
-      sleepCondition,
-      nutritionCondition,
-    };
-
-    const nextLogs = [
-      logEntry,
-      ...dailyLogs.filter((l) => l.dateKey !== logEntry.dateKey),
-    ].slice(0, 60);
-    setDailyLogs(nextLogs);
-    const savedOnDevice = saveLocalLogs(nextLogs, cloudUser?.uid);
-
-    if (cloudUser) {
-      const uid = cloudUser.uid;
-      if (!savedOnDevice) notify(tr(lang, 'savingProgress'));
-      void saveDailyLogToCloud(uid, logEntry).then(() => {
-        if (!savedOnDevice && cloudUserRef.current?.uid === uid) notify(tr(lang, 'progressSaved'), 'success');
-      }).catch(() => {
-        if (cloudUserRef.current?.uid === uid) {
-          notify(savedOnDevice ? tr(lang, 'syncError') : tr(lang, 'progressSaveError'), 'warning');
-        }
-      });
-    } else if (!savedOnDevice) {
-      notify(tr(lang, 'progressSaveError'), 'warning');
-    }
-
-    const refreshedQuests = player.quests.filter((quest) => {
-      if (quest.id.startsWith('daily-plan-') || quest.id.startsWith('target-') || quest.id.startsWith('ai_q_')) return !quest.completed;
-      return !player.dreamSteps.some((step) =>
-        step.id === quest.dreamStepId && (step.completedActions?.includes(quest.title) || (step.archived && quest.completed)));
-    }).map((quest) => {
-      const { completedQty: _cq, completedRpe: _cr, ...cleanQuest } = quest;
-      return { ...cleanQuest, completed: false };
-    });
-
-    const base: PlayerProfile = {
-      ...player,
-      streak: nextStreak,
-      longestStreak: streakRes.longest,
-      lastActiveStreakDate: streakRes.lastDate,
-      sleepCondition,
-      nutritionCondition,
-      gold: player.gold + bonusGold,
-      dailyDurationLog: { study: 0, work: 0, fitness: 0 },
-      quests: refreshedQuests,
-    };
-
-    const { nextPlayer, levelUpGold } = applyExpAndLevelUp(base, bonusExp, cfg);
-    commitPlayerChange(nextPlayer);
-    if (bonusGold > 0) {
-      logCoinActivity('earn', 'day_clear', bonusGold, player.gold + bonusGold, `Rekap harian ${todayKey}`);
-    }
-    if (levelUpGold > 0) {
-      logCoinActivity('earn', 'level_up', levelUpGold, nextPlayer.gold, `Level Up ke Lv.${nextPlayer.level}`);
-    }
-    setModal(null);
-    playSFX('levelup');
-    if (savedOnDevice) {
-      const saved = tr(lang, 'progressSaved');
-      notify(bonusGold > 0 ? `${saved} +${bonusGold} ${symbol}` : saved, 'success');
+  const handleConfirmCompleteDay = async () => {
+    const current = playerRef.current;
+    if (!current || daySaveInFlight.current) return;
+    const uid = cloudUserRef.current?.uid;
+    const today = getTodayDateKey();
+    const coins = coinConfigRef.current;
+    const fromCloud = Boolean(uid && navigator.onLine);
+    daySaveInFlight.current = true;
+    setSavingDay(true);
+    try {
+      const previous = dailyLogs.find((log) => log.dateKey === today);
+      const result = uid && fromCloud
+        ? await saveDailySummaryToCloud(uid, today, journal.records, coins, lang)
+        : summarizeActivityDay(current, today, getDailyEvidence(journal.records, dailyLogs, today, current.age), previous, coins, !uid);
+      if (cloudUserRef.current?.uid !== uid) return;
+      const nextLogs = [result.log, ...loadLocalLogs(uid).filter((log) => log.dateKey !== today)].slice(0, 60);
+      const savedOnDevice = saveLocalLogs(nextLogs, uid);
+      if (!fromCloud && !savedOnDevice) {
+        notify(tr(lang, 'progressSaveError'), 'warning');
+        return;
+      }
+      setDailyLogs(nextLogs);
+      if (!uid) commitPlayerChange(result.nextPlayer);
+      if (result.bonusGold > 0) {
+        logCoinActivity('earn', 'day_clear', result.bonusGold, result.nextPlayer.gold - result.levelUpGold, `Rekap harian ${today}`);
+      }
+      if (result.levelUpGold > 0) {
+        logCoinActivity('earn', 'level_up', result.levelUpGold, result.nextPlayer.gold, `Level Up ke Lv.${result.nextPlayer.level}`);
+      }
+      setModal(null);
+      playSFX(result.bonusExp > 0 ? 'quest' : 'click');
+      const saved = uid && !fromCloud
+        ? (lang === 'id' ? 'Rekap ada di perangkat. Simpan kembali saat online untuk menyinkronkan.' : 'Summary saved on this device. Save again once online to sync it.')
+        : tr(lang, 'progressSaved');
+      notify(result.bonusGold > 0 ? `${saved} +${result.bonusGold} ${coins.coinSymbol || 'KOIN'}` : saved, 'success');
+    } catch {
+      if (cloudUserRef.current?.uid === uid) notify(tr(lang, 'progressSaveError'), 'error');
+    } finally {
+      daySaveInFlight.current = false;
+      setSavingDay(false);
     }
   };
 
@@ -1007,7 +967,6 @@ export default function App() {
   const handleTurnNewsIntoQuest = (item: GrowthNewsItem) => {
     if (!player) return;
     const title = item.actionTask.slice(0, 140);
-    if (player.quests.some((quest) => !quest.completed && quest.title === title)) return;
     const active = getActiveDreamStep(player);
     const activeStep = active && item.id === 'roadmap-' + active.id ? active : undefined;
     const nextQuest: Quest = {
@@ -1022,17 +981,7 @@ export default function App() {
       gold: 1,
       completed: false,
     };
-    commitPlayerChange({
-      ...player,
-      quests: [nextQuest, ...player.quests],
-    });
-    playSFX('quest');
-    notify(
-      lang === 'id'
-        ? 'Peluang ditambahkan ke Tugas Harian!'
-        : 'Opportunity added to your Daily Tasks!',
-      'success'
-    );
+    addCoachQuest(nextQuest);
   };
 
   const handleResetProfile = async () => {
@@ -1069,11 +1018,11 @@ export default function App() {
     }
   };
 
-  const handleSubmitEvidence = async (record: EvidenceRecord) => {
+  const handleSubmitEvidence = async (record: EvidenceRecord, courseId?: string) => {
     const uid = cloudUserRef.current?.uid;
     if (uid) {
       try {
-        await saveEvidenceRecordToCloud(uid, record);
+        await saveEvidenceRecordToCloud(uid, record, courseId);
       } catch {
         if (cloudUserRef.current?.uid === uid) {
           notify(lang === 'id' ? 'Bukti belum dapat dikirim ke akun. Periksa koneksi dan coba lagi.' : 'Could not send evidence to your account. Check your connection and try again.', 'error');
@@ -1089,15 +1038,6 @@ export default function App() {
       return false;
     }
     setEvidenceList(next);
-    if (record.targetType === 'dream_step' && playerRef.current) {
-      const cur = playerRef.current;
-      commitPlayerChange({
-        ...cur,
-        dreamSteps: cur.dreamSteps.map((s) =>
-          s.id === record.targetId ? { ...s, evidenceStatus: record.reviewStatus === 'submitted' ? 'submitted' : 'none' } : s
-        ),
-      });
-    }
     playSFX('quest');
     if (!uid) {
       notify(lang === 'id' ? 'Bukti tersimpan di perangkat ini.' : 'Evidence was saved on this device.', 'success');
@@ -1248,27 +1188,29 @@ export default function App() {
     };
   }, []);
 
-  const CHECKIN_DAILY_PROMPT_STORAGE_KEY = 'levelup_daily_checkin_prompted_v1';
+  const CHECKIN_PROMPT_STORAGE_KEY = 'levelup_checkin_prompted_by_phase';
   const GYM_PROMPT_STORAGE_KEY = 'levelup_gym_setup_prompted_v1';
-  const hasPromptedCheckInOnDate = (ownerKey: string, dayKey: string): boolean => {
-    const composite = `${ownerKey}:${dayKey}`;
+  const hasPromptedCheckIn = (ownerKey: string, dayKey: string, dayPhase: DayPhase): boolean => {
+    const slot = `${ownerKey}:${dayPhase}`;
+    const composite = `${slot}:${dayKey}`;
     if (promptedCheckIns.current.has(composite)) return true;
     try {
-      const raw = window.localStorage.getItem(CHECKIN_DAILY_PROMPT_STORAGE_KEY);
+      const raw = window.localStorage.getItem(CHECKIN_PROMPT_STORAGE_KEY);
       if (!raw) return false;
       const map = JSON.parse(raw) as Record<string, string>;
-      return map[ownerKey] === dayKey;
+      return map[slot] === dayKey;
     } catch {
       return false;
     }
   };
-  const markCheckInPromptedOnDate = (ownerKey: string, dayKey: string): void => {
-    promptedCheckIns.current.add(`${ownerKey}:${dayKey}`);
+  const markCheckInPrompted = (ownerKey: string, dayKey: string, dayPhase: DayPhase): void => {
+    const slot = `${ownerKey}:${dayPhase}`;
+    promptedCheckIns.current.add(`${slot}:${dayKey}`);
     try {
-      const raw = window.localStorage.getItem(CHECKIN_DAILY_PROMPT_STORAGE_KEY);
+      const raw = window.localStorage.getItem(CHECKIN_PROMPT_STORAGE_KEY);
       const map = raw ? (JSON.parse(raw) as Record<string, string>) : {};
-      map[ownerKey] = dayKey;
-      window.localStorage.setItem(CHECKIN_DAILY_PROMPT_STORAGE_KEY, JSON.stringify(map));
+      map[slot] = dayKey;
+      window.localStorage.setItem(CHECKIN_PROMPT_STORAGE_KEY, JSON.stringify(map));
     } catch {
       // ignore storage quota / private mode restrictions
     }
@@ -1307,7 +1249,7 @@ export default function App() {
         .sort((a, b) => b.updatedAt - a.updatedAt),
     [journal.records, dateKey]
   );
-  const hasCheckInToday = todayCheckIns.length > 0;
+  const hasCheckInForPhase = todayCheckIns.some((entry) => entry.phase === phase);
   const isPlayerReady = Boolean(player) && authResolved && !isAdminView && !showAuthScreen && journal.ready;
   const missingGym = Boolean(player && !player.gym);
   useEffect(() => {
@@ -1316,8 +1258,8 @@ export default function App() {
       return;
     }
     if (!isPlayerReady || modal || (mobileTab === 'gym' && gymData.draft)) return;
-    if (!hasCheckInToday && !hasPromptedCheckInOnDate(journal.key, dateKey)) {
-      markCheckInPromptedOnDate(journal.key, dateKey);
+    if (!hasCheckInForPhase && !hasPromptedCheckIn(journal.key, dateKey, phase)) {
+      markCheckInPrompted(journal.key, dateKey, phase);
       setModal({ type: 'checkIn', dateKey, phase, owner: journal.key });
       return;
     }
@@ -1325,7 +1267,7 @@ export default function App() {
       markGymPromptedForOwner(journal.key);
       setModal({ type: 'coachSetup', section: 'gym' });
     }
-  }, [isPlayerReady, hasCheckInToday, modal, journal.key, dateKey, phase, missingGym, mobileTab, gymData.draft]);
+  }, [isPlayerReady, hasCheckInForPhase, modal, journal.key, dateKey, phase, missingGym, mobileTab, gymData.draft]);
 
   // Keep Admin directory telemetry synced whenever participant profile/journal/logs update
   useEffect(() => {
@@ -1340,20 +1282,53 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [cloudUser, player, baseJournal.records, dailyLogs, dateKey, isAdminView, cloudProfileReady, privacySettings]);
 
+  const dailyPlayer = player && advanceDailyPlan(player, dateKey);
   const evidence = getDailyEvidence(journal.records, dailyLogs, dateKey, player?.age ?? 18);
-  const calendarEvents = agenda?.owner === journal.key ? agenda.events : [];
-  const focus = player ? planDailyFocus(player, evidence, calendarEvents, phase, now, lang) : null;
+  const accountAgenda = agenda?.owner === journal.key ? agenda : undefined;
+  const calendarEvents = accountAgenda?.events ?? [];
+  const focus = dailyPlayer ? planDailyFocus(dailyPlayer, evidence, calendarEvents, phase, now, lang) : null;
   const reflection = player ? createDailyReflection({ owner: journal.key, player, evidence, events: calendarEvents, dateKey, phase, now, lang }) : null;
-  const updateAgenda = useCallback((owner: string, events: CalendarEvent[]) => setAgenda({ owner, events }), []);
-  const handleCalendarSynced = useCallback((source: 'google_oauth' | 'ics' | 'none', events: CalendarEvent[]) => {
+
+  useEffect(() => {
+    if (isAdminView) return;
+    const owner = journal.key;
+    const events = readImportedCalendar(owner);
+    setAgenda({ owner, events, source: events.length ? 'ics' : 'none' });
+    if (cloudUser) {
+      return subscribeCalendarSummary(cloudUser.uid, (record) => {
+        setAgenda({ owner, source: record.source, events: record.source === 'none' ? [] : record.events });
+      });
+    }
+  }, [cloudUser, isAdminView, journal.key]);
+
+  const updateAgenda = (source: SyncedCalendarRecord['source'], events: CalendarEvent[]) => {
+    const owner = journal.key;
+    setAgenda({ owner, source, events });
+    cacheImportedCalendar(owner, source === 'ics' ? events : []);
     const uid = cloudUserRef.current?.uid;
     if (!uid) return;
-    void saveCalendarSummaryToCloud(uid, source, events).catch(() => {});
-  }, []);
+    void saveCalendarSummaryToCloud(uid, source, events).catch(() => {
+      if (cloudUserRef.current?.uid === uid) {
+        notify(lang === 'id' ? 'Agenda belum tersinkron ke akun. Coba impor atau hubungkan ulang.' : 'The agenda did not sync. Try importing or reconnecting it.', 'warning');
+      }
+    });
+  };
   const addCoachQuest = (quest: Quest) => {
     const current = playerRef.current;
-    if (!current || current.quests.length >= 100 || current.quests.some((item) => item.title === quest.title && item.category === quest.category && item.dreamStepId === quest.dreamStepId)) return;
-    commitPlayerChange({ ...current, quests: [quest, ...current.quests] });
+    if (!current) return;
+    const plan = advanceDailyPlan(current, dateKey);
+    const sameTitle = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase() === quest.title.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (plan.quests.some((item) => sameTitle(item.title) && (item.dreamStepId ?? null) === (quest.dreamStepId ?? null))) return;
+    if (plan.quests.length >= MAX_DAILY_QUESTS) {
+      notify(lang === 'id' ? 'Daftar aktivitas penuh. Hapus satu aktivitas untuk menambah yang baru.' : 'The activity list is full. Remove an activity to add another.', 'warning');
+      return;
+    }
+    const dreamSteps = plan.dreamSteps.map((step) => {
+      if (step.id !== quest.dreamStepId || step.actions?.length) return step;
+      const actions = getRoadmapActions(step, lang);
+      return actions.some((item) => item.slice(0, 140) === quest.title) ? { ...step, actions } : step;
+    });
+    commitPlayerChange({ ...plan, dreamSteps, quests: [quest, ...plan.quests] });
     notify(lang === 'id' ? 'Ditambahkan ke Langkah Hari Ini.' : 'Added to your Daily Quest.', 'success');
   };
   const addMicroTask = (title: string, step?: DreamStep) => {
@@ -1374,31 +1349,32 @@ export default function App() {
 
   const openCheckIn = () => setModal({ type: 'checkIn', ...getJournalMoment(), owner: journal.key });
   const pendingCheckInQuests = useMemo(() => {
-    if (!player || todayCheckIns.length === 0) return [];
+    if (!dailyPlayer || todayCheckIns.length === 0) return [];
     const combinedNote = todayCheckIns
+      .filter((entry) => !entry.noteCompleted)
       .map((entry) => entry.note.trim())
       .filter(Boolean)
       .join('\n');
     if (!combinedNote) return [];
-    const plan = buildCapturedTargetPlan(combinedNote, player, lang, {
+    const plan = buildCapturedTargetPlan(combinedNote, dailyPlayer, lang, {
       includeDualTrackCompanion: false,
     });
     return plan.userTasks.map((t) => t.quest);
-  }, [player, todayCheckIns, lang]);
+  }, [dailyPlayer, todayCheckIns, lang]);
 
   const handleImportCheckInQuests = () => {
-    const current = playerRef.current;
-    if (!current || pendingCheckInQuests.length === 0) return;
+    if (!playerRef.current || pendingCheckInQuests.length === 0) return;
+    const current = advanceDailyPlan(playerRef.current, dateKey);
     const existingTitles = new Set(
       current.quests.map((q) => q.title.trim().slice(0, 140).toLowerCase())
     );
     const uniqueToAdd = pendingCheckInQuests.filter(
       (q) => !existingTitles.has(q.title.trim().slice(0, 140).toLowerCase())
-    );
+    ).slice(0, Math.max(0, MAX_DAILY_QUESTS - current.quests.length));
     if (uniqueToAdd.length === 0) return;
     commitPlayerChange({
       ...current,
-      quests: [...uniqueToAdd, ...current.quests].slice(0, 100),
+      quests: [...uniqueToAdd, ...current.quests],
     });
     playSFX('quest');
     notify(
@@ -1422,6 +1398,7 @@ export default function App() {
       : 0;
     const entry: CheckIn = {
       ...input,
+      noteCompleted: modal.phase !== 'morning' && input.noteCompleted === true,
       sleepHours: safeSleep,
       mealNote: (input.mealNote || '').trim().slice(0, 300),
       note: (input.note || '').trim().slice(0, 1500),
@@ -1433,33 +1410,34 @@ export default function App() {
       updatedAt: Date.now(),
     };
     journal.save(entry);
-    markCheckInPromptedOnDate(journal.key, modal.dateKey);
+    markCheckInPrompted(journal.key, modal.dateKey, modal.phase);
     setModal(null);
 
     const cfg = coinConfigRef.current;
     const symbol = cfg.coinSymbol || 'KOIN';
     const checkInReward = isNewSlot ? Math.max(0, Math.round(cfg.pointPerCheckIn)) : 0;
     const checkInExp = isNewSlot ? 10 : 0;
-    const current = playerRef.current;
+    const current = playerRef.current && advanceDailyPlan(playerRef.current, modal.dateKey);
 
     if (!current) {
       notify(lang === 'id' ? 'Check-in tersimpan.' : 'Check-in saved.', 'success');
       return;
     }
 
-    const captureEnabled = options?.captureToTodo ?? true;
+    const captureEnabled = !entry.noteCompleted && (options?.captureToTodo ?? true);
     const keepDualTrack = options?.keepDualTrack ?? true;
     const captured =
       captureEnabled && input.note.trim()
         ? buildCapturedTargetPlan(input.note, current, lang, { includeDualTrackCompanion: keepDualTrack })
         : { userTasks: [], companionTasks: [], allQuestsToAdd: [] };
 
-    const addedCount = captured.allQuestsToAdd.length;
-    const hasCompanion = captured.companionTasks.length > 0;
+    const questsToAdd = captured.allQuestsToAdd.slice(0, Math.max(0, MAX_DAILY_QUESTS - current.quests.length));
+    const addedCount = questsToAdd.length;
+    const hasCompanion = addedCount > captured.userTasks.length;
 
     if (checkInReward > 0 || checkInExp > 0 || addedCount > 0) {
       const nextQuests = addedCount > 0
-        ? [...captured.allQuestsToAdd, ...current.quests].slice(0, 100)
+        ? [...questsToAdd, ...current.quests]
         : current.quests;
       const basePlayer: PlayerProfile = {
         ...current,
@@ -1502,11 +1480,15 @@ export default function App() {
 
   const avatarOwner = avatarOwnerKey(cloudUser?.uid);
   const canAccessAdmin = isAdmin || isUnverifiedBootstrapAdmin;
-  const gymFulfilled = new Set(player?.quests.filter(quest=>!quest.completed &&
+  const gymFulfilled = new Set(dailyPlayer?.quests.filter(quest=>!quest.completed &&
     completedGym.some(record=>record.dateKey===dateKey && matchingQuest(record,quest))).map(quest=>quest.id));
-  const displayPlayer = player && { ...player, quests:player.quests.map(quest =>
+  const displayPlayer = dailyPlayer && { ...dailyPlayer, quests:dailyPlayer.quests.map(quest =>
     gymFulfilled.has(quest.id) ? {...quest,completed:true} : quest),
-    dailyDurationLog:{...player.dailyDurationLog,fitness:Math.max(player.dailyDurationLog.fitness,evidence.fitness)} };
+    dailyDurationLog:{
+      study: Math.max(dailyPlayer.dailyDurationLog.study, evidence.study),
+      work: Math.max(dailyPlayer.dailyDurationLog.work, evidence.work),
+      fitness: Math.max(dailyPlayer.dailyDurationLog.fitness, evidence.fitness),
+    } };
   const pendingTasksCount = displayPlayer?.quests.filter(quest=>!quest.completed).length ?? 0;
   const academyOn = isFeatureEnabled(featureFlags, 'academy', { isInternalStaff:isAdmin });
   const studioOn = isFeatureEnabled(featureFlags, 'businessStudio', { isInternalStaff:isAdmin });
@@ -1693,7 +1675,7 @@ export default function App() {
             </div>}
             {mobileTab === 'gym' ? (
               <Suspense fallback={<p role="status">{lang === 'id' ? 'Memuat Gym…' : 'Loading Gym…'}</p>}>
-                <GymWorkspace key={journal.key} player={player} lang={lang} evidence={evidence} journal={journal.records}
+                <GymWorkspace key={journal.key} player={displayPlayer ?? player} lang={lang} evidence={evidence} journal={journal.records}
                   data={gymData} owner={journal.key} onEditProfile={() => setModal({type:'coachSetup',section:'gym'})} onCheckIn={openCheckIn}
                   legacyPanel={<GymCoach player={displayPlayer ?? player} lang={lang} evidence={evidence} records={journal.records}
                     coinConfig={coinConfig} onEdit={() => setModal({type:'coachSetup',section:'gym'})}
@@ -1708,12 +1690,10 @@ export default function App() {
                   evidenceList={evidenceList}
                   onAddQuest={addCoachQuest}
                   onOpenEvidenceModal={(opts) => setModal({ type: 'evidence', ...opts })}
-                  onOpenStudioTool={(canvasId) => {
-                    if (isFeatureEnabled(featureFlags, 'businessStudio', { isInternalStaff: isAdmin })) {
-                      setStudioInitialTool(canvasId as StudioCanvasId);
-                      setActiveWorkspace('studio');
-                    }
-                  }}
+                  onOpenStudioTool={studioOn ? (canvasId) => {
+                    setStudioInitialTool(canvasId as StudioCanvasId);
+                    setActiveWorkspace('studio');
+                  } : undefined}
                   onNotify={notify}
                 />
               </Suspense>
@@ -1806,7 +1786,7 @@ export default function App() {
                 }`}
               >
                 <DreamRoadmapPanel
-                  player={player}
+                  player={displayPlayer ?? player}
                   lang={lang}
                   isGeneratingRoadmap={isGeneratingRoadmap}
                   focusNote={focus?.note ?? ''}
@@ -1823,6 +1803,7 @@ export default function App() {
                       dreamSteps: player.dreamSteps.filter((s) => s.id !== stepId),
                     });
                   }}
+                  evidenceRecords={evidenceList}
                   onSubmitStepEvidence={(step) =>
                     setModal({
                       type: 'evidence',
@@ -1881,9 +1862,9 @@ export default function App() {
             </div>
 
             <div className={`grid gap-4 lg:grid-cols-2 ${mobileTab !== 'tasks' ? 'hidden' : ''}`}>
-              <CareerCoach key={journal.key} owner={journal.key} player={player} lang={lang} records={journal.records}
-                onEdit={() => setModal({ type: 'coachSetup', section: 'career' })} onAdd={addMicroTask} onAgenda={updateAgenda}
-                onCalendarSynced={handleCalendarSynced} />
+              <CareerCoach key={journal.key} player={player} lang={lang} records={journal.records}
+                events={calendarEvents} calendarSource={accountAgenda?.source ?? 'none'}
+                onEdit={() => setModal({ type: 'coachSetup', section: 'career' })} onAdd={addMicroTask} onCalendarSynced={updateAgenda} />
             </div>
 
             {/* ROW 3: REWARD EXCHANGE + GROWTH NEWS */}
@@ -1959,7 +1940,7 @@ export default function App() {
             defaultTargetId={modal.targetId}
             defaultTitle={modal.title}
             existingEvidence={evidenceList}
-            onSubmitEvidence={handleSubmitEvidence}
+            onSubmitEvidence={(record) => handleSubmitEvidence(record, modal.courseId)}
             onClose={() => setModal(null)}
           />
         </Suspense>
@@ -2081,16 +2062,8 @@ export default function App() {
           player={player}
           lang={lang}
           onAdd={(quest) => {
-            commitPlayerChange({
-              ...player,
-              quests: [quest, ...player.quests],
-            });
+            addCoachQuest(quest);
             setModal(null);
-            playSFX('click');
-            notify(
-              lang === 'id' ? `Tugas "${quest.title}" ditambahkan!` : `Added "${quest.title}"!`,
-              'success'
-            );
           }}
           onClose={() => setModal(null)}
         />
@@ -2111,9 +2084,13 @@ export default function App() {
         <AddSkillModal
           lang={lang}
           onAdd={(name, rank) => {
+            if (player.shadows.some((skill) => skill.name.trim().toLowerCase() === name.trim().toLowerCase())) {
+              notify(lang === 'id' ? 'Keterampilan ini sudah ada di koleksimu.' : 'This skill is already in your collection.', 'info');
+              return;
+            }
             commitPlayerChange({
               ...player,
-              shadows: [{ name, rank, sessions: 5, totalMinutes: 200 }, ...player.shadows],
+              shadows: [{ name, rank, sessions: 0, totalMinutes: 0 }, ...player.shadows],
             });
             setModal(null);
             playSFX('quest');
@@ -2145,8 +2122,7 @@ export default function App() {
       {modal?.type === 'checkIn' && player && !isAdminView && modal.owner === journal.key && (() => {
         const id = modal.dateKey + '-' + modal.phase;
         const saved =
-          journal.records.find((entry): entry is CheckIn => entry.kind === 'checkin' && entry.id === id) ||
-          todayCheckIns[0];
+          journal.records.find((entry): entry is CheckIn => entry.kind === 'checkin' && entry.id === id);
         return <DailyCheckInModal key={journal.key + id} name={player.name} player={player} coinConfig={coinConfig} lang={lang} phase={modal.phase} initial={saved}
           photoKey={'meal:' + journal.key + ':' + id} evidence={getDailyEvidence(journal.records, dailyLogs, modal.dateKey, player.age)}
           previewReflection={(input) => {
@@ -2156,18 +2132,19 @@ export default function App() {
           }}
           onSave={saveCheckIn}
           onClose={() => {
-            markCheckInPromptedOnDate(journal.key, modal.dateKey);
+            markCheckInPrompted(journal.key, modal.dateKey, modal.phase);
             setModal(null);
           }} />;
       })()}
 
       {modal?.type === 'completeDay' && player && (
         <CompleteDayModal
-          player={player}
+          summary={summarizeActivityDay(player, dateKey, evidence, dailyLogs.find((item) => item.dateKey === dateKey), coinConfig)}
+          saving={savingDay}
           recentLogs={dailyLogs}
           lang={lang}
           coinConfig={coinConfig}
-          onConfirmCompleteDay={handleConfirmCompleteDay}
+          onConfirmCompleteDay={() => void handleConfirmCompleteDay()}
           onClose={() => setModal(null)}
         />
       )}

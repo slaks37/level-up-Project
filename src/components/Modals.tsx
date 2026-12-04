@@ -26,7 +26,8 @@ import type {
 } from '../types';
 import { tr } from '../data/i18n';
 import { activityMessage } from '../data/journeyCopy';
-import { computeScientificStatGains, DEFAULT_COIN_ECONOMY, getTodayDateKey } from '../engine/science';
+import type { summarizeActivityDay } from '../engine/dailyPlan';
+import { computeScientificStatGains, DEFAULT_COIN_ECONOMY } from '../engine/science';
 
 export const ModalShell: React.FC<{
   title: string;
@@ -81,7 +82,7 @@ export const CompleteQuestModal: React.FC<{
   const id = lang === 'id';
   const [fatigue, setFatigue] = useState<WorkoutFeedback['fatigue'] | ''>('');
   const [pain, setPain] = useState<'yes' | 'no' | ''>('');
-  const [sets, setSets] = useState<number[]>(() => quest.workout ? Array(Math.max(1, Math.min(6, Math.round(quest.workout.sets) || 1))).fill(0) : []);
+  const [sets, setSets] = useState<number[]>(() => quest.workout ? Array(Math.max(1, Math.min(10, Math.round(quest.workout.sets) || 1))).fill(0) : []);
   const actual = quest.workout ? sets.reduce((sum, reps) => sum + reps, 0) : qty;
 
 
@@ -824,23 +825,17 @@ export const AddRewardModal: React.FC<{
 
 // 10. COMPLETE DAY SUMMARY MODAL
 export const CompleteDayModal: React.FC<{
-  player: PlayerProfile;
+  summary: ReturnType<typeof summarizeActivityDay>;
   recentLogs: DailyLogEntry[];
   lang: Language;
   coinConfig?: CoinEconomyConfig;
+  saving: boolean;
   onConfirmCompleteDay: () => void;
   onClose: () => void;
-}> = ({ player, recentLogs, lang, coinConfig = DEFAULT_COIN_ECONOMY, onConfirmCompleteDay, onClose }) => {
-  const completedCount = player.quests.filter((q) => q.completed).length;
-  const totalCount = player.quests.length;
-  const totalMinutes =
-    player.dailyDurationLog.study +
-    player.dailyDurationLog.work +
-    player.dailyDurationLog.fitness;
+}> = ({ summary, recentLogs, lang, coinConfig = DEFAULT_COIN_ECONOMY, saving, onConfirmCompleteDay, onClose }) => {
+  const { completedTasks: completedCount, totalTasks: totalCount, studyMinutes, workMinutes, fitnessMinutes } = summary.log;
+  const totalMinutes = studyMinutes + workMinutes + fitnessMinutes;
   const symbol = coinConfig.coinSymbol || 'KOIN';
-  const offerBonus = completedCount > 0 && coinConfig.pointPerDayClear > 0 &&
-    !recentLogs.some((log) => log.dateKey === getTodayDateKey() && log.goldEarned > 0);
-
   return (
     <ModalShell
       title={lang === 'id' ? 'Refleksi hari ini' : 'Reflect on today'}
@@ -857,26 +852,26 @@ export const CompleteDayModal: React.FC<{
         <div className="grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
           <div className="p-2 rounded bg-white border border-slate-200">
             <span className="text-[9px] text-indigo-700 block font-bold">STUDY</span>
-            <strong>{player.dailyDurationLog.study}m</strong>
+            <strong>{studyMinutes}m</strong>
           </div>
           <div className="p-2 rounded bg-white border border-slate-200">
             <span className="text-[9px] text-sky-700 block font-bold">WORK</span>
-            <strong>{player.dailyDurationLog.work}m</strong>
+            <strong>{workMinutes}m</strong>
           </div>
           <div className="p-2 rounded bg-white border border-slate-200">
             <span className="text-[9px] text-emerald-700 block font-bold">GYM</span>
-            <strong>{player.dailyDurationLog.fitness}m</strong>
+            <strong>{fitnessMinutes}m</strong>
           </div>
         </div>
         <p className="text-[11px] text-slate-600">
           {tr(lang, activityMessage(completedCount, totalCount))}{' '}
           {lang === 'id'
-            ? `Total ${totalMinutes} menit tercatat. Menyimpan rekap juga menyegarkan status aktivitas di daftar.`
-            : `${totalMinutes} minutes logged. Saving this summary also refreshes your activity list.`}
+            ? `Total ${totalMinutes} menit tercatat. Aktivitas dari hari ini tetap tercatat sebelum daftar beralih ke hari berikutnya.`
+            : `${totalMinutes} minutes logged. Today’s activity stays recorded until the next day’s list is ready.`}
         </p>
-        {offerBonus && <p className="text-[11px] text-slate-600">{lang === 'id'
-          ? `Bonus rekap +${Math.round(coinConfig.pointPerDayClear)} ${symbol} tersedia.`
-          : `A summary bonus of +${Math.round(coinConfig.pointPerDayClear)} ${symbol} is available.`}</p>}
+        {summary.bonusGold > 0 && <p className="text-[11px] text-slate-600">{lang === 'id'
+          ? `Bonus rekap +${summary.bonusGold} ${symbol} tersedia.`
+          : `A summary bonus of +${summary.bonusGold} ${symbol} is available.`}</p>}
         <p className="text-[11px] text-slate-600">
           {lang === 'id' ? 'Kamu bisa kembali untuk meninjau daftar sebelum menyimpan.' : 'You can go back and review the list before saving.'}
         </p>
@@ -916,9 +911,10 @@ export const CompleteDayModal: React.FC<{
         <button
           type="button"
           onClick={onConfirmCompleteDay}
+          disabled={saving}
           className="px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-hud font-bold text-xs uppercase btn-anime"
         >
-          {lang === 'id' ? 'Simpan perjalanan hari ini' : 'Save today’s journey'}
+          {saving ? tr(lang, 'savingProgress') : (lang === 'id' ? 'Simpan perjalanan hari ini' : 'Save today’s journey')}
         </button>
       </div>
     </ModalShell>

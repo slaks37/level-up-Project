@@ -35,6 +35,7 @@ interface AcademyWorkspaceProps {
     dimension: AcademyCourse['dimensions'][number];
     targetType: 'assignment';
     targetId: string;
+    courseId: string;
     title: string;
   }) => void;
   onOpenStudioTool?: (canvasId: string) => void;
@@ -122,9 +123,6 @@ export const AcademyWorkspace: React.FC<AcademyWorkspaceProps> = ({
         ...enrollment,
         completedLessonIds: completed,
         status: allDone ? 'completed' : 'active',
-        ...(allDone && !enrollment.certificateCode
-          ? { certificateCode: `LU-${course.competencyCode}-${Date.now().toString(36).toUpperCase().slice(-5)}` }
-          : {}),
       },
     };
     persistEnrollments(next);
@@ -138,15 +136,17 @@ export const AcademyWorkspace: React.FC<AcademyWorkspaceProps> = ({
     const completed = result.passed
       ? [...new Set([...enrollment.completedLessonIds, activeLesson.id])]
       : enrollment.completedLessonIds;
+    const previousScore = enrollment.quizScores[activeLesson.id];
+    const quizScores = previousScore && previousScore.scorePct > result.scorePct
+      ? enrollment.quizScores
+      : { ...enrollment.quizScores, [activeLesson.id]: { scorePct: result.scorePct, passed: result.passed, completedAt: Date.now() } };
     const next: Record<string, AcademyEnrollmentState> = {
       ...enrollments,
       [course.id]: {
         ...enrollment,
         completedLessonIds: completed,
-        quizScores: {
-          ...enrollment.quizScores,
-          [activeLesson.id]: { scorePct: result.scorePct, passed: result.passed, completedAt: Date.now() },
-        },
+        status: allLessons.every((lesson) => completed.includes(lesson.id)) ? 'completed' : 'active',
+        quizScores,
       },
     };
     persistEnrollments(next);
@@ -171,7 +171,8 @@ export const AcademyWorkspace: React.FC<AcademyWorkspaceProps> = ({
 
   const completedCount = enrollment?.completedLessonIds.length ?? 0;
   const progressPct = allLessons.length > 0 ? Math.round((completedCount / allLessons.length) * 100) : 0;
-  const linkedAssignmentEvidence = evidenceList.filter((e) => e.targetId === activeLesson.id);
+  const linkedAssignmentEvidence = evidenceList.filter((e) => e.targetType === 'assignment' && e.targetId === activeLesson.id && e.reviewStatus !== 'draft');
+  const approvedAssignment = linkedAssignmentEvidence.some((entry) => entry.reviewStatus === 'approved');
 
   return (
     <section className="space-y-4">
@@ -304,7 +305,7 @@ export const AcademyWorkspace: React.FC<AcademyWorkspaceProps> = ({
                     <div className="mt-2 rounded bg-emerald-50 border border-emerald-200 p-2 text-[11px] text-emerald-950 flex items-center gap-1.5">
                       <Award className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>
-                        {id ? 'Sertifikat Pratinjau:' : 'Certificate Preview:'}{' '}
+                        {id ? 'Kode penyelesaian latihan lokal' : 'Local practice completion code'}{' '}
                         <strong className="font-mono">{enrollment.certificateCode}</strong>
                       </span>
                     </div>
@@ -457,6 +458,7 @@ export const AcademyWorkspace: React.FC<AcademyWorkspaceProps> = ({
                         dimension: course.dimensions[0] || 'SKILLS',
                         targetType: 'assignment',
                         targetId: activeLesson.id,
+                        courseId: course.id,
                         title: id ? activeLesson.titleId : activeLesson.titleEn,
                       })
                     }
@@ -466,7 +468,7 @@ export const AcademyWorkspace: React.FC<AcademyWorkspaceProps> = ({
                   </button>
                   {linkedAssignmentEvidence.length > 0 && (
                     <span className="font-mono text-[10px] font-bold px-2 py-1 rounded bg-white border border-emerald-300 text-emerald-900">
-                      {linkedAssignmentEvidence.length} {id ? 'bukti terkirim' : 'evidence submitted'}
+                      {approvedAssignment ? (id ? 'Bukti disetujui' : 'Evidence approved') : `${linkedAssignmentEvidence.length} ${id ? 'bukti terkirim' : 'evidence submitted'}`}
                     </span>
                   )}
                 </div>

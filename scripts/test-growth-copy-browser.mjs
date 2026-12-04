@@ -139,6 +139,12 @@ try {
     await confirm.fill(password);
     await button(page, english ? 'Create account' : 'Buat akun').click();
     const goal = page.getByLabel(english ? '3. What would you like to make happen?' : '3. Apa yang ingin kamu wujudkan?');
+    try {
+      await goal.waitFor({ timeout: 20_000 });
+    } catch (error) {
+      await page.screenshot({ path: join(evidenceDir, `onboarding-${scenario.key}-failure.png`) });
+      throw error;
+    }
     await goal.fill(scenario.goal);
     await page.getByPlaceholder(english ? 'Example: Alex / Maya' : 'Contoh: Raka / Sinta').fill(`QA ${scenario.key}`);
     if (scenario.key === 'student') {

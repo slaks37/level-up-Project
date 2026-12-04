@@ -141,28 +141,21 @@ export function CoachSetupModal({ section, player, lang, onSave, onClose }: {
   </ModalShell>;
 }
 
-function CalendarPanel({ owner, lang, onTask, onAgenda, onCalendarSynced }: {
-  owner: string;
+type CalendarSource = 'google_oauth' | 'ics' | 'none';
+
+function CalendarPanel({ events, source, lang, onTask, onCalendarSynced }: {
+  events: CalendarEvent[];
+  source: CalendarSource;
   lang: Language;
   onTask: (title: string) => void;
-  onAgenda: (owner: string, events: CalendarEvent[]) => void;
-  onCalendarSynced?: (source: 'google_oauth' | 'ics' | 'none', events: CalendarEvent[]) => void;
+  onCalendarSynced: (source: CalendarSource, events: CalendarEvent[]) => void;
 }) {
   const id = lang === 'id';
   const activeToken = useRef('');
   const [busy, setBusy] = useState(false);
   const [connected, setConnected] = useState(false);
-  const cacheKey = 'levelup_calendar_import:' + owner;
-  const [events, setEvents] = useState<CalendarEvent[]>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(cacheKey) || '[]');
-      return Array.isArray(saved) ? saved.filter((item) => item && typeof item.title === 'string' && typeof item.start === 'string').slice(0, 100) : [];
-    } catch { return []; }
-  });
-  const [imported, setImported] = useState(events.length > 0);
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now);
-  useEffect(() => onAgenda(owner, events), [owner, events, onAgenda]);
   useEffect(() => {
     if (!events.length) return;
     const timer = window.setInterval(() => setNow(Date.now()), 30000);
@@ -176,10 +169,8 @@ function CalendarPanel({ owner, lang, onTask, onAgenda, onCalendarSynced }: {
   const refresh = async (token: string) => {
     const result = await fetchCalendarEvents(token);
     if (activeToken.current !== token) return;
-    setEvents(result);
-    setImported(false);
     setConnected(true);
-    onCalendarSynced?.('google_oauth', result);
+    onCalendarSynced('google_oauth', result);
   };
   const authorize = async () => {
     setBusy(true);
@@ -211,7 +202,6 @@ function CalendarPanel({ owner, lang, onTask, onAgenda, onCalendarSynced }: {
       if (activeToken.current) void refresh(activeToken.current).catch(() => {
         activeToken.current = '';
         setConnected(false);
-        setEvents([]);
         setError(id ? 'Sesi Calendar berakhir. Hubungkan ulang untuk melihat agenda.' : 'Calendar session ended. Reconnect to see your agenda.');
       });
     }, 180000);
@@ -226,7 +216,7 @@ function CalendarPanel({ owner, lang, onTask, onAgenda, onCalendarSynced }: {
   return <div className="space-y-2 rounded border border-slate-200 bg-slate-50 p-3 text-xs">
     <div className="flex items-center justify-between gap-2">
       <p className="flex items-center gap-1 font-bold"><CalendarDays className="size-4 text-sky-700" /> Google Calendar</p>
-      {connected && <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800">{id ? 'TERHUBUNG' : 'CONNECTED'}</span>}
+      {connected && source === 'google_oauth' && <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800">{id ? 'TERHUBUNG' : 'CONNECTED'}</span>}
     </div>
     <p className="text-slate-600">{id ? 'Hubungkan langsung ke Google Calendar untuk melihat agenda 7 hari ke depan dan membuat tugas persiapan rapat.' : 'Connect directly to Google Calendar to view the next 7 days and create meeting prep tasks.'}</p>
     <div className="flex flex-wrap items-center gap-2">
@@ -252,25 +242,27 @@ function CalendarPanel({ owner, lang, onTask, onAgenda, onCalendarSynced }: {
           if (!file) return;
           setError('');
           void importCalendarFile(file).then((result) => {
-            activeToken.current = ''; setConnected(false); setEvents(result); setImported(true);
-            try { localStorage.setItem(cacheKey, JSON.stringify(result)); } catch { /* Keep the in-session import. */ }
-            onCalendarSynced?.('ics', result);
+            activeToken.current = '';
+            setConnected(false);
+            onCalendarSynced('ics', result);
           }).catch(() => setError(id ? 'File kalender belum bisa dibuka. Pilih file .ics dari hasil ekspor.' : 'Calendar file could not be read. Choose an exported .ics file.'));
         }} />
       </label>
-      {imported && <button className="underline" type="button" onClick={() => { setImported(false); setEvents([]); try { localStorage.removeItem(cacheKey); } catch { /* Storage unavailable. */ } onCalendarSynced?.('none', []); }}>{id ? 'Bersihkan agenda' : 'Clear agenda'}</button>}
-      {connected && <button type="button" className="underline" onClick={() => {
+      {source !== 'none' && <button type="button" className="underline" onClick={() => {
         if (activeToken.current) revokeCalendarToken(activeToken.current);
-        activeToken.current = ''; setConnected(false); setEvents([]); setError('');
-        onCalendarSynced?.('none', []);
-      }}>{id ? 'Putuskan' : 'Disconnect'}</button>}
+        activeToken.current = '';
+        setConnected(false);
+        setError('');
+        onCalendarSynced('none', []);
+      }}>{connected ? (id ? 'Putuskan' : 'Disconnect') : (id ? 'Bersihkan agenda' : 'Clear agenda')}</button>}
     </div>
+    {source === 'google_oauth' && !connected && <p>{id ? 'Menampilkan agenda terakhir yang tersimpan ke akun.' : 'Showing the latest agenda saved to your account.'}</p>}
     {error && <p role="status" className="text-amber-900">{error}</p>}
     {last && <div className="rounded border border-slate-200 bg-white p-2">
       <p>{id ? 'Agenda terakhir' : 'Last event'} · <strong>{last.title || (id ? 'Tanpa judul' : 'Untitled')}</strong></p>
       <button type="button" className="text-sky-800 underline" onClick={() => onTask((id ? 'Tinjau keputusan & tindak lanjut: ' : 'Review decisions and follow-up: ') + last.title)}>{id ? 'Catat tindak lanjut' : 'Add follow-up'}</button>
     </div>}
-    {(connected || imported) && nearest.length === 0 && <p>{id ? 'Tidak ada agenda dalam tujuh hari ke depan.' : 'No events in the next seven days.'}</p>}
+    {source !== 'none' && nearest.length === 0 && <p>{id ? 'Tidak ada agenda dalam tujuh hari ke depan.' : 'No events in the next seven days.'}</p>}
     {nearest.map((event) => <div key={event.id + event.start} className="space-y-1 rounded border border-slate-200 bg-white p-2">
       <p className="font-semibold">{event.title || (id ? 'Agenda tanpa judul' : 'Untitled event')}</p><p>{displayDate(event)}</p>
       {Date.parse(event.start) - now < 3600000 && !event.allDay && <p className="font-bold text-amber-900">{id ? 'Mulai dalam waktu dekat' : 'Coming up soon'}</p>}
@@ -282,10 +274,10 @@ function CalendarPanel({ owner, lang, onTask, onAgenda, onCalendarSynced }: {
   </div>;
 }
 
-export function CareerCoach({ owner, player, lang, records, onEdit, onAdd, onAgenda, onCalendarSynced }: {
-  owner: string; player: PlayerProfile; lang: Language; records: JournalEntry[]; onEdit: () => void; onAdd: (title: string) => void;
-  onAgenda: (owner: string, events: CalendarEvent[]) => void;
-  onCalendarSynced?: (source: 'google_oauth' | 'ics' | 'none', events: CalendarEvent[]) => void;
+export function CareerCoach({ player, lang, records, events, calendarSource, onEdit, onAdd, onCalendarSynced }: {
+  player: PlayerProfile; lang: Language; records: JournalEntry[]; onEdit: () => void; onAdd: (title: string) => void;
+  events: CalendarEvent[]; calendarSource: CalendarSource;
+  onCalendarSynced: (source: CalendarSource, events: CalendarEvent[]) => void;
 }) {
   const id = lang === 'id';
   const work = player.career;
@@ -307,7 +299,7 @@ export function CareerCoach({ owner, player, lang, records, onEdit, onAdd, onAge
       </div>)}</div>
       {recent.length > 0 && <div><p className="font-bold">{id ? 'Pekerjaan tercatat terakhir' : 'Recent work logged'}</p>
         <ul className="list-disc space-y-1 pl-4">{recent.map((entry) => <li key={entry.id}>{entry.title} · {entry.dateKey}</li>)}</ul></div>}
-      <CalendarPanel owner={owner} lang={lang} onTask={onAdd} onAgenda={onAgenda} onCalendarSynced={onCalendarSynced} />
+      <CalendarPanel events={events} source={calendarSource} lang={lang} onTask={onAdd} onCalendarSynced={onCalendarSynced} />
     </div>
   </section>;
 }
