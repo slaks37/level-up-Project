@@ -59,40 +59,30 @@ function buildDeterministicCopilotReply(
 ): { text: string; suggestedAction: string } {
   const id = lang === 'id';
   const focusStep = scoped.activeDreamStepTitle || scoped.goal;
-  const header = id
-    ? `[Mode: ${mode.labelId} · Output berstatus Asumsi AI — verifikasi lewat praktik nyata]`
-    : `[Mode: ${mode.labelEn} · Tagged as AI Assumption — verify via real-world action]`;
-
+  const header = id ? 'Saran dari panduan Level Up · Sesuaikan dengan kebutuhanmu' : 'Suggestion from the Level Up guide · Adapt it to your needs';
   if (mode.id === 'financial_assistant') {
     return {
       text: id
-        ? `${header}\n\nUntuk pertanyaanmu ("${question.slice(0, 120)}"), gunakan perhitungan deterministik di **Business Studio → Kalkulator HPP, BEP & Arus Kas** (jangan mengandalkan taksiran AI untuk angka rupiah akhir).\n1. Pastikan bahan baku, tenaga kerja, dan overhead per batch terpisah.\n2. Cek Margin Kotor minimal 30% sebelum promosi.\n3. Bandingkan target penjualan bulanan dengan titik BEP.`
-        : `${header}\n\nFor "${question.slice(0, 120)}", always use the deterministic **Business Studio → HPP, BEP & Cash Flow Calculators** rather than probabilistic AI estimates.\n1. Separate direct materials, labor, and overhead.\n2. Target healthy contribution margin before discounting.\n3. Compare monthly projected units against Break-Even.`,
-      suggestedAction: id
-        ? 'Validasi angka HPP & BEP aktual di Business Studio (25m)'
-        : 'Validate actual HPP & BEP numbers in Business Studio (25m)',
+        ? `${header}\n\nKalau ingin memeriksa harga, mulai dengan satu produk. Catat bahan, tenaga kerja, dan biaya lain. Gunakan kalkulator HPP atau BEP di Business Studio untuk memeriksa hitungan dari data yang kamu masukkan.`
+        : `${header}\n\nIf you want to check pricing, start with one product. Note the materials, labor, and other costs. Use the Business Studio cost or break-even calculator to check the numbers from your inputs.`,
+      suggestedAction: id ? 'Catat biaya satu produk di Business Studio' : 'Log costs for one product in Business Studio',
     };
   }
 
   if (mode.id === 'wellness_companion') {
-    const hasHealth = Boolean(scoped.healthMetrics);
     return {
       text: id
-        ? `${header}\n\n${hasHealth ? `Metrik energi/tidur terizin aktif (tidur: ${scoped.healthMetrics?.sleepHours ?? '-'} jam, mood: ${scoped.healthMetrics?.mood || '-'}).` : 'Metrik kesehatan & jurnal pribadi tetap TERKUNCI (privasi aktif).'}\nFokus hari ini: pilih 1 sesi gerak ringan 15 menit, jaga hidrasi, dan hentikan latihan segera jika muncul nyeri.`
-        : `${header}\n\n${hasHealth ? `Consented wellness metrics active (sleep: ${scoped.healthMetrics?.sleepHours ?? '-'}h, mood: ${scoped.healthMetrics?.mood || '-'}).` : 'Health metrics & private journals stay LOCKED by default.'}\nToday's focus: pick one 15-minute light movement block, stay hydrated, and pause immediately if any pain occurs.`,
-      suggestedAction: id
-        ? 'Sesi pemulihan & jalan santai 15 menit tanpa memaksakan nyeri'
-        : '15-minute recovery walk without pushing through pain',
+        ? `${header}\n\nApa yang terasa nyaman hari ini? Kamu bisa memilih jeda atau gerakan ringan. Hentikan gerakan yang memicu nyeri.`
+        : `${header}\n\nWhat feels comfortable today? You can choose a rest break or light movement. Stop a movement that causes pain.`,
+      suggestedAction: id ? 'Pilih waktu istirahat atau gerak ringan' : 'Choose a rest break or light movement',
     };
   }
 
   return {
     text: id
-      ? `${header}\n\nKonteks aktif: Profesi **${scoped.profession}** · Fokus impian: **${focusStep}**.\nTiga langkah konkret untuk "${question.slice(0, 120)}":\n1. Pecah masalah menjadi 1 eksperimen atau deliverable kecil berdurasi 20–30 menit.\n2. Uji langsung ke 1–3 orang/pelanggan nyata agar berubah dari Asumsi AI menjadi Bukti Lapangan.\n3. Simpan hasilnya di Evidence Vault agar progres Kompetensi & Business Level terverifikasi.`
-      : `${header}\n\nActive context: **${scoped.profession}** · Dream focus: **${focusStep}**.\nThree concrete steps for "${question.slice(0, 120)}":\n1. Narrow this into one 20–30 minute deliverable or micro-experiment.\n2. Test with 1–3 real users/stakeholders to turn AI assumptions into validated field evidence.\n3. Log proof in the Evidence Vault for verified Competency & Business Level credit.`,
-    suggestedAction: id
-      ? `Eksekusi 1 langkah nyata (${mode.labelId}): ${question.slice(0, 75)}`
-      : `Execute 1 real step (${mode.labelEn}): ${question.slice(0, 75)}`,
+      ? `${header}\n\nDari pertanyaanmu tentang “${question.slice(0, 120)}”, pilih satu hasil kecil yang ingin kamu lihat untuk “${focusStep}”. Kalau waktumu terbatas, cukup tulis hasilnya dan satu tindakan untuk memulai. Kamu bisa mencatat bukti setelah mencobanya.`
+      : `${header}\n\nFrom your question about “${question.slice(0, 120)}”, pick one small result you want for “${focusStep}”. If you are short on time, write down the result and one action to start. You can record evidence after trying it.`,
+    suggestedAction: id ? `Susun langkah kecil: ${question.slice(0, 75)}` : `Outline one small step: ${question.slice(0, 75)}`,
   };
 }
 
@@ -159,8 +149,8 @@ export const AgnesCopilotWorkspace: React.FC<AgnesCopilotWorkspaceProps> = ({
         <span className="font-mono text-[10px] font-bold text-slate-800 flex items-center gap-1.5">
           <Bot className="w-4 h-4 text-sky-600" />
           {id
-            ? 'AGNES AI 2.0 · 10 MODE COPILOT DENGAN BATAS PRIVASI KETAT'
-            : 'AGNES AI 2.0 · 10-MODE COPILOT WITH STRICT PRIVACY BOUNDARIES'}
+            ? 'Agnes AI · Panduan untuk langkah berikutnya'
+            : 'Agnes AI · Guidance for your next step'}
         </span>
         <button
           type="button"
@@ -239,7 +229,7 @@ export const AgnesCopilotWorkspace: React.FC<AgnesCopilotWorkspaceProps> = ({
               >
                 {msg.originTag && (
                   <span className="inline-block mb-1.5 font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300">
-                    {id ? 'ASUMSI AI · BELUM TERVALIDASI' : 'AI ASSUMPTION · UNVALIDATED'}
+                    {id ? 'Saran · Belum diuji' : 'Suggestion · Untested'}
                   </span>
                 )}
                 <p>{msg.text}</p>
@@ -265,7 +255,7 @@ export const AgnesCopilotWorkspace: React.FC<AgnesCopilotWorkspaceProps> = ({
                     className="mt-2 px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-hud font-bold text-[10px] inline-flex items-center gap-1"
                   >
                     <PlusCircle className="w-3 h-3" />
-                    <span>{id ? 'Tambahkan sebagai Tugas Harian' : 'Add as Daily Quest'}</span>
+                    <span>{id ? 'Tambahkan ke Langkah Hari Ini' : 'Add to Daily Quest'}</span>
                   </button>
                 )}
               </div>
@@ -279,6 +269,7 @@ export const AgnesCopilotWorkspace: React.FC<AgnesCopilotWorkspaceProps> = ({
             type="text"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
+            aria-label={id ? 'Apa yang ingin kamu bahas dengan Agnes?' : 'What would you like to discuss with Agnes?'}
             placeholder={id ? activeMode.promptHintId : activeMode.promptHintEn}
             className="flex-grow rounded border border-slate-300 px-3 py-2 text-xs"
           />

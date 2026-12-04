@@ -130,8 +130,8 @@ export const MentorReviewPanel: React.FC<MentorReviewPanelProps> = ({
           {submissions.length === 0 ? (
             <p className="rounded border border-slate-200 bg-slate-50 p-4 text-center text-slate-500">
               {id
-                ? 'Belum ada pengumpulan tugas Academy yang menunggu tinjauan Mentor.'
-                : 'No Academy submissions waiting for Mentor review yet.'}
+                ? 'Saat ada tugas Academy yang dikirim untuk ditinjau, kamu bisa membukanya di sini.'
+                : 'When a learner submits Academy work for review, you can open it here.'}
             </p>
           ) : (
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">

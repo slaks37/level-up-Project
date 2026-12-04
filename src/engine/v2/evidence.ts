@@ -61,11 +61,12 @@ export function loadLocalEvidence(uid?: string): EvidenceRecord[] {
   }
 }
 
-export function saveLocalEvidence(records: EvidenceRecord[], uid?: string): void {
+export function saveLocalEvidence(records: EvidenceRecord[], uid?: string): boolean {
   try {
     localStorage.setItem(storageKey(uid), JSON.stringify(records.slice(0, 200)));
+    return true;
   } catch {
-    // Ignore storage errors
+    return false;
   }
 }
 

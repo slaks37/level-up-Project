@@ -15,6 +15,7 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({
   onChangeLang,
   onOpenAuth,
 }) => {
+  const isId = lang === 'id';
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handlePrimaryClick = () => {
@@ -30,7 +31,7 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-white/10 safe-top">
+    <header className="sticky top-0 z-40 bg-[#11231f]/95 backdrop-blur-md border-b border-white/10 safe-top">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand Logo (preserving approved Level Up emblem) */}
         <a
@@ -54,14 +55,14 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({
         </a>
 
         {/* Desktop Anchor Navigation */}
-        <nav aria-label="Navigasi Utama" className="hidden lg:flex items-center gap-6">
+        <nav aria-label={isId ? 'Navigasi utama' : 'Main navigation'} className="hidden lg:flex items-center gap-6">
           {PUBLIC_NAV_LINKS.map((item) => (
             <a
               key={item.href}
               href={item.href}
               className="text-xs font-medium text-slate-300 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded px-1 py-0.5"
             >
-              {item.label}
+              {isId ? item.label : item.labelEn}
             </a>
           ))}
         </nav>
@@ -71,11 +72,12 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({
           <div
             className="flex items-center bg-white/5 border border-white/15 rounded p-0.5 font-mono text-[10px] font-bold"
             role="group"
-            aria-label="Pilihan Bahasa"
+            aria-label={isId ? 'Pilihan bahasa' : 'Language options'}
           >
             <button
               type="button"
               onClick={() => onChangeLang('id')}
+              aria-pressed={isId}
               className={`px-2 py-1 rounded transition ${
                 lang === 'id' ? 'bg-white text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
@@ -85,6 +87,7 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({
             <button
               type="button"
               onClick={() => onChangeLang('en')}
+              aria-pressed={!isId}
               className={`px-2 py-1 rounded transition ${
                 lang === 'en' ? 'bg-white text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
@@ -98,14 +101,14 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({
             onClick={handleLoginClick}
             className="px-3.5 py-2 rounded-md text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
-            Masuk
+            {isId ? 'Masuk' : 'Sign in'}
           </button>
           <button
             type="button"
             onClick={handlePrimaryClick}
             className="px-4 py-2 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-hud font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition btn-anime focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
-            <span>Mulai Perjalananmu</span>
+            <span>{isId ? 'Mulai Perjalananku' : 'Start My Journey'}</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
@@ -117,14 +120,14 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({
             onClick={handlePrimaryClick}
             className="md:hidden px-3 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-hud font-bold text-[11px] uppercase tracking-wider"
           >
-            Mulai
+            {isId ? 'Mulai' : 'Start'}
           </button>
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-controls="public-mobile-nav"
-            aria-label={mobileOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+            aria-label={mobileOpen ? (isId ? 'Tutup menu' : 'Close menu') : (isId ? 'Buka menu' : 'Open menu')}
             className="p-2 rounded-md border border-white/15 text-slate-200 hover:bg-white/10 transition"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -138,7 +141,7 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({
           id="public-mobile-nav"
           className="lg:hidden border-t border-white/10 bg-slate-950/98 backdrop-blur-lg px-4 py-4 space-y-4"
         >
-          <nav aria-label="Navigasi Mobile" className="grid grid-cols-2 gap-2">
+          <nav aria-label={isId ? 'Navigasi seluler' : 'Mobile navigation'} className="grid grid-cols-2 gap-2">
             {PUBLIC_NAV_LINKS.map((item) => (
               <a
                 key={item.href}
@@ -146,18 +149,19 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({
                 onClick={() => setMobileOpen(false)}
                 className="px-3 py-2.5 rounded-md text-sm font-medium text-slate-200 hover:bg-white/10 hover:text-white transition"
               >
-                {item.label}
+                {isId ? item.label : item.labelEn}
               </a>
             ))}
           </nav>
 
           <div className="pt-3 border-t border-white/10 flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-slate-400">Bahasa Aplikasi</span>
+              <span className="text-xs font-mono text-slate-400">{isId ? 'Bahasa aplikasi' : 'App language'}</span>
               <div className="flex items-center bg-white/5 border border-white/15 rounded p-0.5 font-mono text-[11px] font-bold">
                 <button
                   type="button"
                   onClick={() => onChangeLang('id')}
+              aria-pressed={isId}
                   className={`px-2.5 py-1 rounded ${lang === 'id' ? 'bg-white text-slate-950' : 'text-slate-400'}`}
                 >
                   ID
@@ -165,6 +169,7 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => onChangeLang('en')}
+              aria-pressed={!isId}
                   className={`px-2.5 py-1 rounded ${lang === 'en' ? 'bg-white text-slate-950' : 'text-slate-400'}`}
                 >
                   EN
@@ -178,14 +183,14 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({
                 onClick={handleLoginClick}
                 className="py-2.5 rounded-md border border-white/20 text-white font-hud font-bold text-xs uppercase tracking-wider"
               >
-                Masuk
+                {isId ? 'Masuk' : 'Sign in'}
               </button>
               <button
                 type="button"
                 onClick={handlePrimaryClick}
                 className="py-2.5 rounded-md bg-amber-500 text-slate-950 font-hud font-bold text-xs uppercase tracking-wider"
               >
-                Mulai Perjalananmu
+                {isId ? 'Mulai Perjalananku' : 'Start My Journey'}
               </button>
             </div>
           </div>

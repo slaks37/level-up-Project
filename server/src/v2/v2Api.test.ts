@@ -24,6 +24,7 @@ async function startTestServer() {
   let consent = { sharePrivateJournalWithAgnes: false, shareHealthMetricsWithAgnes: false };
   let flags = { serverWallet: false, myValueRedemption: false };
   let lastUpstreamPrompt = '';
+  let lastSystemPrompt = '';
 
   const wallets = new Map<string, WalletRecord>();
   const ledgers = new Map<string, ServerLedgerEntry[]>();
@@ -129,7 +130,8 @@ async function startTestServer() {
       getAiConfig: async () => ({ baseUrl: 'https://apihub.agnes-ai.com/v1', model: 'agnes-3.0-flash', apiKey: 'test_key', enabled: true, dailyLimit: 20 }),
       consumeQuota: async () => ({ allowed: true, usedToday: 1, dailyLimit: 20 }),
       recordAudit: async () => {},
-      callUpstream: async (_ep, _key, _model, _sys, userPrompt) => {
+      callUpstream: async (_ep, _key, _model, systemPrompt, userPrompt) => {
+        lastSystemPrompt = systemPrompt;
         lastUpstreamPrompt = userPrompt;
         return 'Mock Agnes reply';
       },
@@ -167,6 +169,7 @@ async function startTestServer() {
     setConsent: (c: typeof consent) => { consent = c; },
     setFlags: (f: typeof flags) => { flags = f; },
     getLastUpstreamPrompt: () => lastUpstreamPrompt,
+    getLastSystemPrompt: () => lastSystemPrompt,
     tamperWalletBalance: (uid: string, balance: number) => {
       const cur = wallets.get(uid) || defaultWallet(uid);
       wallets.set(uid, { ...cur, balance });
@@ -205,6 +208,9 @@ test('Stage 9: Agnes AI 2.0 enforces SSRF allowlist, PII redaction, and server-s
     assert.equal(data1.boundaries.healthIncluded, false);
     assert.equal(srv.getLastUpstreamPrompt().includes('RAHASIA_JURNAL_PRIBADI'), false);
     assert.equal(srv.getLastUpstreamPrompt().includes('081234567890'), false);
+    assert.match(srv.getLastSystemPrompt(), /in Indonesian/);
+    assert.match(srv.getLastSystemPrompt(), /shorter option/);
+    assert.match(srv.getLastSystemPrompt(), /verified work/);
 
     // Even when user enables consent, business_mentor MUST NEVER receive private journal or health metrics
     srv.setConsent({ sharePrivateJournalWithAgnes: true, shareHealthMetricsWithAgnes: true });
@@ -213,13 +219,16 @@ test('Stage 9: Agnes AI 2.0 enforces SSRF allowlist, PII redaction, and server-s
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         mode: 'business_mentor',
-        prompt: 'Cek BMC',
+        lang: 'en',
+        prompt: 'Review my Business Model Canvas',
         context: { goal: 'Kopi', profession: 'Founder', privateJournalNotes: ['RAHASIA_JURNAL_PRIBADI'], healthMetrics: { sleepHours: 4.5 } },
       }),
     });
     const data2 = (await res2.json()) as { boundaries: { journalIncluded: boolean; healthIncluded: boolean } };
     assert.equal(data2.boundaries.journalIncluded, false);
     assert.equal(data2.boundaries.healthIncluded, false);
+    assert.match(srv.getLastSystemPrompt(), /in English/);
+    assert.match(srv.getLastSystemPrompt(), /low-cost way/);
   } finally {
     await srv.close();
   }

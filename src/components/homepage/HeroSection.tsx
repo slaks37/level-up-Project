@@ -1,261 +1,88 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowRight, ExternalLink, Maximize2, Play, Volume2, X } from 'lucide-react';
-import {
-  HERO_AMBIENT_EMBED_URL,
-  HERO_PLAYER_EMBED_URL,
-  HERO_ROTATING_PROFESSIONS,
-  HERO_YOUTUBE_ID,
-  HERO_YOUTUBE_WATCH_URL,
-} from '../../data/homepageContent';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowRight, Pause, Play, Video, X } from 'lucide-react';
+import type { Language } from '../../types';
+import { brandPhilosophy } from '../../data/brand';
+import { HERO_PLAYER_EMBED_URL, HERO_YOUTUBE_WATCH_URL } from '../../data/homepageContent';
+import { aspirations, localized } from '../../data/publicGrowthCopy';
 import { trackHomepageEvent } from '../../services/homepageEvents';
 
-interface HeroSectionProps {
-  onStartJourney: () => void;
-}
-
-export const HeroSection: React.FC<HeroSectionProps> = ({ onStartJourney }) => {
-  const [professionIdx, setProfessionIdx] = useState(0);
-  const [heroVideoMode, setHeroVideoMode] = useState<'ambient' | 'inline' | 'cinema'>('ambient');
-  const [posterUrl, setPosterUrl] = useState(
-    `https://i.ytimg.com/vi/${HERO_YOUTUBE_ID}/maxresdefault.jpg`
-  );
+export function HeroSection({ lang, onStartJourney }: { lang: Language; onStartJourney: () => void }) {
+  const isId = lang === 'id';
+  const video = useRef<HTMLDialogElement>(null);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [phrase, setPhrase] = useState(0);
+  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   useEffect(() => {
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
-
-    const timer = window.setInterval(() => {
-      setProfessionIdx((prev) => (prev + 1) % HERO_ROTATING_PROFESSIONS.length);
-    }, 2800);
-    return () => window.clearInterval(timer);
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = (event: MediaQueryListEvent) => setPlaying(!event.matches);
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
   }, []);
 
   useEffect(() => {
-    if (heroVideoMode !== 'cinema') return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setHeroVideoMode('ambient');
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [heroVideoMode]);
-
-  const currentProfession = HERO_ROTATING_PROFESSIONS[professionIdx];
+    if (!playing) return;
+    const timer = window.setInterval(() => setPhrase((value) => (value + 1) % aspirations.length), 4800);
+    return () => window.clearInterval(timer);
+  }, [playing]);
 
   return (
-    <section
-      id="beranda"
-      className="relative overflow-hidden bg-slate-950 text-white border-b border-white/10"
-    >
-      {/* Full-bleed Cinematic Video & Poster Backdrop */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
-        <img
-          src={posterUrl}
-          onError={() => setPosterUrl(`https://i.ytimg.com/vi/${HERO_YOUTUBE_ID}/hqdefault.jpg`)}
-          alt="Level Up by Sociopreneur — perjalanan transformasi manusia Indonesia di tengah perubahan kota modern"
-          fetchPriority="high"
-          className="w-full h-full object-cover object-center scale-105 opacity-45"
-        />
-        {heroVideoMode === 'ambient' && (
-          <iframe
-            src={HERO_AMBIENT_EMBED_URL}
-            title="Level UP Teaser Cinematic Background"
-            allow="autoplay; encrypted-media; picture-in-picture"
-            referrerPolicy="strict-origin-when-cross-origin"
-            tabIndex={-1}
-            aria-hidden="true"
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.78vh] min-w-full h-[56.25vw] min-h-full opacity-55 border-0"
-          />
-        )}
-        {/* Dramatic Cinematic Scrim */}
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/82 to-slate-950/45" />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-slate-950/55" />
-      </div>
-
-      {/* Foreground Content: Left Copy, Right Realistic Human Visual Focus */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-28 min-h-[78vh] flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Storytelling Copy */}
-          <div className="lg:col-span-6 min-w-0 space-y-6">
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.22em] text-amber-400">
-              LEVEL UP BY SOCIOPRENEUR
-            </p>
-
-            {/* Stable Semantic H1 with zero-CLS rotating profession slot */}
-            <h1 className="font-hud text-3xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-tight text-white leading-[1.12]">
-              <span className="block text-slate-200 font-semibold text-2xl sm:text-3xl lg:text-4xl mb-2">
-                Apakah kamu:
-              </span>
-              <span
-                key={currentProfession}
-                className="block text-amber-300 min-h-[2.4em] sm:min-h-[2.3em] hero-phrase-enter"
-              >
-                {currentProfession}
-              </span>
-              <span className="sr-only">
-                {' '}— Level Up by Sociopreneur, Human Transformation dan Social Entrepreneurship Ecosystem
-              </span>
-            </h1>
-
-            <p className="text-lg sm:text-xl font-medium text-white/95 leading-snug max-w-xl">
-              Apa pun profesimu hari ini, kamu bisa menjadi bagian dari perubahan.
-            </p>
-
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-              Kembangkan potensimu, bangun masa depanmu, dan jadilah seseorang yang membawa dampak
-              nyata bagi dunia di sekitarmu.
-            </p>
-
-            {/* Focused Primary & Secondary CTA */}
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  trackHomepageEvent('hero_cta_clicked', { location: 'hero', cta: 'Mulai Perjalananmu' });
-                  onStartJourney();
-                }}
-                className="px-6 py-3.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-hud font-bold text-sm uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-black/40 transition btn-anime focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-              >
-                <span>Mulai Perjalananmu</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-
-              <a
-                href="#tentang"
-                onClick={() =>
-                  trackHomepageEvent('hero_cta_clicked', { location: 'hero', cta: 'Kenali Level Up' })
-                }
-                className="px-6 py-3.5 rounded-md bg-white/10 hover:bg-white/15 border border-white/25 text-white font-hud font-bold text-sm uppercase tracking-wider flex items-center gap-2 backdrop-blur-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-              >
-                <span>Kenali Level Up</span>
-                <ArrowDown className="w-4 h-4" aria-hidden="true" />
-              </a>
-            </div>
+    <section id="beranda" className="scroll-mt-20 border-b border-white/10 bg-[radial-gradient(ellipse_at_top_right,#243c36,transparent_58%)]">
+      <div className="mx-auto grid max-w-7xl items-center gap-7 px-5 pb-8 pt-10 sm:px-8 sm:py-16 lg:grid-cols-[1.4fr_1fr] lg:gap-18">
+        <div className="min-w-0 space-y-4 sm:space-y-6">
+          <p lang="en" className="text-xs font-semibold tracking-[0.2em] text-emerald-200">YOUR PERSONAL GROWTH COMPANION</p>
+          <h1 lang="en" className="max-w-3xl font-hud text-[clamp(2.9rem,7vw,6.1rem)] font-bold leading-[0.98] tracking-[-.045em] text-white">
+            Become who you <span className="text-amber-200">want to be.</span>
+          </h1>
+          <p className="max-w-lg text-lg font-semibold leading-snug text-white sm:text-xl">
+            {isId ? 'Satu langkah lebih dekat dengan dirimu yang kamu impikan.' : 'One step closer to the person you want to become.'}
+          </p>
+          <p className="max-w-lg text-sm leading-relaxed text-slate-300 sm:text-base">
+            {isId
+              ? 'Wujudkan impianmu, bangun kebiasaan baik, kembangkan keterampilan, dan rawat dirimu lewat langkah kecil bersama Level Up.'
+              : 'Make room for your goals, build habits, learn new skills, and take care of yourself one small step at a time with Level Up.'}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className="growth-primary" onClick={() => {
+              trackHomepageEvent('hero_cta_clicked', { location: 'hero', action: 'register' });
+              onStartJourney();
+            }}>
+              {isId ? 'Mulai Perjalananku' : 'Start My Journey'} <ArrowRight size={17} aria-hidden />
+            </button>
+            <a className="growth-secondary" href="#how-it-works">
+              {isId ? 'Lihat Cara Kerjanya' : 'See How It Works'} <ArrowDown size={17} aria-hidden />
+            </a>
           </div>
-
-          {/* Right Realistic Human Cinematic Teaser Focus */}
-          <div className="lg:col-span-6 min-w-0">
-            <div className="rounded-xl border border-white/15 bg-slate-950/60 backdrop-blur-sm shadow-2xl shadow-black/70 overflow-hidden">
-              <div className="relative aspect-video bg-black">
-                {heroVideoMode === 'inline' ? (
-                  <iframe
-                    src={HERO_PLAYER_EMBED_URL}
-                    title="Level UP Teaser — Official Video"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allowFullScreen
-                    className="w-full h-full border-0"
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackHomepageEvent('hero_cta_clicked', { location: 'hero_video', cta: 'play_teaser' });
-                      setHeroVideoMode('inline');
-                    }}
-                    className="group relative w-full h-full block text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-                    aria-label="Putar video Level UP Teaser dengan suara"
-                  >
-                    <img
-                      src={posterUrl}
-                      onError={() =>
-                        setPosterUrl(`https://i.ytimg.com/vi/${HERO_YOUTUBE_ID}/hqdefault.jpg`)
-                      }
-                      alt="Cuplikan resmi Level UP Teaser — sosok profesional Indonesia berdiri di jalan kota dengan percikan cahaya kebangkitan"
-                      className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition duration-700"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/15 to-transparent" />
-
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4">
-                      <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-amber-500/95 group-hover:bg-amber-400 group-hover:scale-105 text-slate-950 flex items-center justify-center shadow-2xl ring-4 ring-white/20 transition">
-                        <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-slate-950 ml-1" aria-hidden="true" />
-                      </span>
-                      <span className="px-3.5 py-1.5 rounded-full bg-slate-950/80 border border-white/20 text-[11px] font-mono tracking-wider text-white flex items-center gap-1.5 backdrop-blur-xs">
-                        <Volume2 className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
-                        Putar Teaser Dengan Suara
-                      </span>
-                    </div>
-                  </button>
-                )}
-              </div>
-
-              {/* Minimal Video Footer Bar */}
-              <div className="px-4 py-2.5 bg-slate-950/90 border-t border-white/10 flex items-center justify-between gap-3 text-[11px] font-mono text-slate-300">
-                <span className="truncate">Official Film · Level UP Teaser</span>
-                <div className="flex items-center gap-3 shrink-0">
-                  {heroVideoMode === 'inline' && (
-                    <button
-                      type="button"
-                      onClick={() => setHeroVideoMode('ambient')}
-                      className="text-slate-400 hover:text-white transition"
-                    >
-                      Tutup Pemutar
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setHeroVideoMode('cinema')}
-                    className="text-amber-300 hover:text-amber-200 flex items-center gap-1 transition"
-                  >
-                    <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Layar Penuh</span>
-                  </button>
-                  <a
-                    href={HERO_YOUTUBE_WATCH_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-slate-400 hover:text-white flex items-center gap-1 transition"
-                  >
-                    <span>YouTube</span>
-                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
-            </div>
+          <p lang="en" className="text-sm text-slate-300">{brandPhilosophy}</p>
+        </div>
+        <div className="relative isolate overflow-hidden rounded-[2rem] border border-white/15 bg-[#18312b] px-6 py-8 text-white sm:min-h-64 sm:px-9">
+          <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full border-[40px] border-emerald-100/8 ring-[32px] ring-emerald-100/5" />
+          <div className="relative flex items-center justify-between gap-4">
+            <p className="text-sm text-emerald-100">{isId ? 'Hari ini, aku ingin…' : 'Today, I want to…'}</p>
+            <button type="button" onClick={() => setPlaying((value) => !value)}
+              aria-label={playing ? (isId ? 'Jeda rotasi inspirasi' : 'Pause rotating aspirations') : (isId ? 'Putar inspirasi' : 'Play rotating aspirations')}
+              className="grid size-10 shrink-0 place-items-center rounded-full border border-white/20 text-emerald-100 hover:bg-white/10">
+              {playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+            </button>
           </div>
+          <div className="relative mt-3 grid min-h-[3.1em] items-start font-hud text-2xl font-bold leading-tight sm:text-4xl">
+            {aspirations.map((item) => <span key={item[0]} className="invisible col-start-1 row-start-1" aria-hidden>{localized(lang, item)}.</span>)}
+            <span className="col-start-1 row-start-1">{localized(lang, aspirations[phrase])}.</span>
+          </div>
+          <button type="button" onClick={() => { setVideoOpen(true); video.current?.showModal(); }}
+            className="relative mt-5 inline-flex min-h-11 items-center gap-2 text-sm text-emerald-100 underline underline-offset-4">
+            <Video size={17} aria-hidden /> {isId ? 'Tonton video perkenalan' : 'Watch the introduction'}
+          </button>
         </div>
       </div>
-
-      {/* Fullscreen Cinema Modal */}
-      {heroVideoMode === 'cinema' && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Pemutar Video Layar Penuh Level UP Teaser"
-          onClick={() => setHeroVideoMode('ambient')}
-        >
-          <div
-            className="w-full max-w-5xl rounded-xl border border-white/20 bg-black overflow-hidden shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3 bg-slate-950 border-b border-white/10 flex items-center justify-between gap-2 text-white">
-              <span className="font-hud font-bold text-sm tracking-wide">
-                Level UP Teaser — Official Video
-              </span>
-              <button
-                type="button"
-                onClick={() => setHeroVideoMode('ambient')}
-                className="p-1.5 rounded-md bg-white/10 hover:bg-white/20 text-white transition"
-                aria-label="Tutup pemutar video"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="aspect-video bg-black">
-              <iframe
-                src={HERO_PLAYER_EMBED_URL}
-                title="Level UP Teaser Fullscreen"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-                className="w-full h-full border-0"
-              />
-            </div>
-          </div>
+      <dialog ref={video} onClose={() => setVideoOpen(false)} aria-label={isId ? 'Video perkenalan Level Up' : 'Level Up introduction'}
+        className="m-auto w-11/12 max-w-4xl rounded-2xl bg-slate-950 p-4 text-white backdrop:bg-black/70">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <a href={HERO_YOUTUBE_WATCH_URL} target="_blank" rel="noopener noreferrer" className="text-sm underline">{isId ? 'Buka di YouTube' : 'Open on YouTube'}</a>
+          <button type="button" className="grid size-10 place-items-center rounded-lg border border-white/25" aria-label={isId ? 'Tutup video' : 'Close video'} onClick={() => video.current?.close()}><X size={18} aria-hidden /></button>
         </div>
-      )}
+        {videoOpen && <iframe title={isId ? 'Video perkenalan Level Up' : 'Level Up introduction'} src={HERO_PLAYER_EMBED_URL} className="aspect-video w-full rounded-lg" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />}
+      </dialog>
     </section>
   );
-};
+}

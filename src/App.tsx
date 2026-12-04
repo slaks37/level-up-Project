@@ -1,3 +1,5 @@
+import { useWorkoutData } from './services/workoutService';
+import { matchingQuest, toJournal } from './engine/gym/workout';
 import type { AdminRole } from './engine/access';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
@@ -35,6 +37,8 @@ import {
   setSfxMuted,
   type CreateProfileInput,
 } from './engine/science';
+import { tr } from './data/i18n';
+import { activityMessage } from './data/journeyCopy';
 import { buildUserTelemetrySummary } from './engine/analytics';
 import {
   loadAIConfig,
@@ -129,7 +133,7 @@ import {
   ScienceModal,
 } from './components/Modals';
 import { ToastContainer } from './components/ToastContainer';
-import { ADMIN_HOST, ADMIN_URL, isAdminPath, PUBLIC_HOST, PUBLIC_URL } from './routes';
+import { appTabForPath, appTabPaths, ADMIN_HOST, ADMIN_URL, isAdminPath, PUBLIC_HOST, PUBLIC_URL } from './routes';
 
 const AdminDashboard = lazy(() =>
   import('./components/AdminDashboard').then((module) => ({ default: module.AdminDashboard }))
@@ -142,6 +146,9 @@ const AwakeningV2Modal = lazy(() =>
 );
 const EvidenceModal = lazy(() =>
   import('./components/EvidenceModal').then((module) => ({ default: module.EvidenceModal }))
+);
+const GymWorkspace = lazy(() =>
+  import('./components/gym/GymWorkspace').then(module => ({ default:module.GymWorkspace }))
 );
 const AcademyWorkspace = lazy(() =>
   import('./components/AcademyWorkspace').then((module) => ({ default: module.AcademyWorkspace }))
@@ -186,6 +193,7 @@ export default function App() {
   const isDedicatedAdminHost = window.location.hostname === ADMIN_HOST;
   const isPublicHost = window.location.hostname === PUBLIC_HOST;
   const [lang, setLang] = useState<Language>(() => loadSavedLanguage());
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const [player, setPlayer] = useState<PlayerProfile | null>(() =>
     loadLocalPlayer(loadSavedLanguage())
   );
@@ -201,14 +209,14 @@ export default function App() {
     return m;
   });
 
-  const [mobileTab, setMobileTab] = useState<MobileTab>('status');
+  const [mobileTab, setMobileTab] = useState<MobileTab>(() => appTabForPath(window.location.pathname));
   const [questFilter, setQuestFilter] = useState<QuestFilter>('ALL');
   const [modal, setModal] = useState<ActiveModal>(null);
   const { toasts, notify } = useToasts();
 
   // Auth / Admin / Routing States (Landing Homepage -> Direct Account Login; no offline guest trial)
   const [authResolved, setAuthResolved] = useState(false);
-  const [showAuthScreen, setShowAuthScreen] = useState(false);
+  const [showAuthScreen, setShowAuthScreen] = useState(() => appTabForPath(window.location.pathname) === 'gym');
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
   const [selectedPersonaId, setSelectedPersonaId] = useState<string | null>(() => getSelectedPersona());
   const [isAdminView, setIsAdminView] = useState<boolean>(
@@ -235,7 +243,13 @@ export default function App() {
 
   // Firebase Cloud Sync States
   const [cloudUser, setCloudUser] = useState<User | null>(null);
-  const journal = useJournal(isAdminView ? undefined : cloudUser?.uid);
+  const baseJournal = useJournal(isAdminView ? undefined : cloudUser?.uid);
+  const gymData = useWorkoutData(cloudUser?.uid, !isAdminView && Boolean(player) && Boolean(cloudUser || (authResolved && !isFirebaseReady())));
+  const completedGym = useMemo(() => gymData.records.filter(record=>record.status==='completed'), [gymData.records]);
+  const journalRecords = useMemo(() => completedGym.length
+    ? mergeJournal(baseJournal.records,completedGym.map(toJournal)) : baseJournal.records, [completedGym,baseJournal.records]);
+  const journal = { ...baseJournal, records:journalRecords };
+
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
   const [firebaseVersion, setFirebaseVersion] = useState(0);
   const [cloudProfileReady, setCloudProfileReady] = useState(false);
@@ -253,15 +267,22 @@ export default function App() {
   // PWA Install Prompt
   const { installPrompt, handleInstallPWA } = usePwaInstall(langRef, notify);
 
-  // Browser back/forward sync for the legacy /admin route.
   useEffect(() => {
-    if (isDedicatedAdminHost || isPublicHost) return;
     const onPopState = () => {
-      setIsAdminView(isAdminPath(window.location.pathname));
+      setMobileTab(appTabForPath(window.location.pathname));
+      setActiveWorkspace('today');
+      if (!isDedicatedAdminHost && !isPublicHost) setIsAdminView(isAdminPath(window.location.pathname));
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, [isDedicatedAdminHost, isPublicHost]);
+    window.addEventListener('popstate',onPopState);
+    return () => window.removeEventListener('popstate',onPopState);
+  },[isDedicatedAdminHost,isPublicHost]);
+
+  const navigateApp = (tab:MobileTab) => {
+    setActiveWorkspace('today');
+    setMobileTab(tab);
+    if (window.location.pathname !== appTabPaths[tab]) window.history.pushState({},'',appTabPaths[tab]);
+    window.scrollTo({top:0});
+  };
 
   const navigateAdminView = (open: boolean) => {
     if (isDedicatedAdminHost && !open) {
@@ -544,7 +565,6 @@ export default function App() {
   const handleChangeLang = (nextLang: Language) => {
     setLang(nextLang);
     saveLanguage(nextLang);
-    document.documentElement.lang = nextLang;
     playSFX('click');
     if (player) {
       const updatedBio = calculateBiometrics(
@@ -596,7 +616,7 @@ export default function App() {
       );
     } catch {
       if (!silent && breakdownRequest.current === request && playerRef.current?.goal === profile.goal && cloudUserRef.current?.uid === uid) {
-        notify(lang === 'id' ? 'Langkah dari aplikasi siap dipakai. Rancangan detail otomatis sedang belum bisa dijalankan.' : 'Your local steps are ready. Automatic breakdown is currently unavailable.', 'info');
+        notify(lang === 'id' ? 'Agnes belum tersedia. Kamu bisa mulai dari langkah yang ada di Peta Impian.' : 'Agnes is unavailable right now. You can start with a step already on your Dream Map.', 'info');
       }
     } finally {
       if (breakdownRequest.current === request) setIsGeneratingRoadmap(false);
@@ -631,7 +651,7 @@ export default function App() {
     } else {
       commitPlayerChange(created);
     }
-    setMobileTab('status');
+    setMobileTab(appTabForPath(window.location.pathname));
     notify(lang === 'id' ? `Profil ${created.name} siap dipakai.` : `${created.name}’s profile is ready.`, 'success');
     if (!recoverDevice) {
       if (uid && !playerRef.current) {
@@ -659,6 +679,7 @@ export default function App() {
   const handleConfirmCompleteQuest = (quest: Quest, qty: number, rpe: number, workout?: WorkoutFeedback) => {
     if (!player) return;
     const { dateKey } = getJournalMoment();
+    if (completedGym.some(record=>record.dateKey === dateKey && matchingQuest(record,quest))) return;
     const cfg = coinConfigRef.current;
     const symbol = cfg.coinSymbol || 'KOIN';
     if (workout?.pain && qty <= 0) {
@@ -721,34 +742,24 @@ export default function App() {
       }
 
       const streakNote = workoutStreakIncremented
-        ? (lang === 'id' ? ` • 🔥 Streak Workout ${nextPlayer.workoutStreak}h` : ` • 🔥 Workout Streak ${nextPlayer.workoutStreak}d`)
+        ? (lang === 'id' ? ` · Latihan rutin ${nextPlayer.workoutStreak} hari` : ` · ${nextPlayer.workoutStreak}-day training streak`)
         : taskStreakIncremented
-          ? (lang === 'id' ? ` • 🔥 Streak Tugas ${nextPlayer.taskStreak}h` : ` • 🔥 Task Streak ${nextPlayer.taskStreak}d`)
+          ? (lang === 'id' ? ` · Aktivitas rutin ${nextPlayer.taskStreak} hari` : ` · ${nextPlayer.taskStreak}-day activity streak`)
           : '';
-
-      if (levelsGained > 0) {
-        playSFX('levelup');
-        notify(
-          lang === 'id'
-            ? `LEVEL UP! Kamu naik ke Level ${nextPlayer.level}! (+${result.expEarned} EXP • +${result.goldEarned + levelUpGold} ${symbol})${streakNote}`
-            : `LEVEL UP! You reached Level ${nextPlayer.level}! (+${result.expEarned} EXP • +${result.goldEarned + levelUpGold} ${symbol})${streakNote}`,
-          'success'
-        );
-      } else {
-        playSFX('quest');
-        notify(
-          lang === 'id'
-            ? `${quest.category === 'FITNESS' ? 'Workout' : 'Tugas'} selesai! +${result.expEarned} EXP • +${result.goldEarned} ${symbol} (+${result.loggedMinutes}m)${streakNote}`
-            : `${quest.category === 'FITNESS' ? 'Workout' : 'Task'} complete! +${result.expEarned} EXP • +${result.goldEarned} ${symbol} (+${result.loggedMinutes}m)${streakNote}`,
-          'success'
-        );
-      }
+      const completed = nextPlayer.quests.filter((item) => item.completed).length;
+      const message = levelsGained > 0
+        ? `${tr(lang, 'levelUp')} Lv. ${nextPlayer.level}`
+        : completed > 0
+          ? tr(lang, activityMessage(completed, nextPlayer.quests.length))
+          : (lang === 'id' ? 'Aktivitas ditandai selesai.' : 'Activity marked complete.');
+      playSFX(levelsGained > 0 ? 'levelup' : 'quest');
+      notify(`${message} +${result.expEarned} EXP · +${result.goldEarned + levelUpGold} ${symbol}${streakNote}`, 'success');
 
       if (unlockedSkill) {
         notify(
           lang === 'id'
-            ? `SKILL PERMANEN TERBUKA: "${unlockedSkill}"!`
-            : `PERMANENT SKILL UNLOCKED: "${unlockedSkill}"!`,
+            ? `Praktik rutin tercatat untuk “${unlockedSkill}”.`
+            : `Regular practice logged for “${unlockedSkill}”.`,
           'success'
         );
       }
@@ -756,8 +767,8 @@ export default function App() {
       if (autoCompletedStepTitle) {
         notify(
           lang === 'id'
-            ? `Tahap Peta Impian tercapai: "${autoCompletedStepTitle}"${milestoneGold > 0 ? ` (+${milestoneGold} ${symbol})` : ''}!`
-            : `Dream Milestone achieved: "${autoCompletedStepTitle}"${milestoneGold > 0 ? ` (+${milestoneGold} ${symbol})` : ''}!`,
+            ? `Langkah di Peta Impian selesai: "${autoCompletedStepTitle}"${milestoneGold > 0 ? ` (+${milestoneGold} ${symbol})` : ''}!`
+            : `Dream Map step completed: "${autoCompletedStepTitle}"${milestoneGold > 0 ? ` (+${milestoneGold} ${symbol})` : ''}!`,
           'success'
         );
       }
@@ -914,10 +925,20 @@ export default function App() {
       ...dailyLogs.filter((l) => l.dateKey !== logEntry.dateKey),
     ].slice(0, 60);
     setDailyLogs(nextLogs);
-    saveLocalLogs(nextLogs, cloudUser?.uid);
+    const savedOnDevice = saveLocalLogs(nextLogs, cloudUser?.uid);
 
     if (cloudUser) {
-      void saveDailyLogToCloud(cloudUser.uid, logEntry).catch(() => {});
+      const uid = cloudUser.uid;
+      if (!savedOnDevice) notify(tr(lang, 'savingProgress'));
+      void saveDailyLogToCloud(uid, logEntry).then(() => {
+        if (!savedOnDevice && cloudUserRef.current?.uid === uid) notify(tr(lang, 'progressSaved'), 'success');
+      }).catch(() => {
+        if (cloudUserRef.current?.uid === uid) {
+          notify(savedOnDevice ? tr(lang, 'syncError') : tr(lang, 'progressSaveError'), 'warning');
+        }
+      });
+    } else if (!savedOnDevice) {
+      notify(tr(lang, 'progressSaveError'), 'warning');
     }
 
     const refreshedQuests = player.quests.filter((quest) => {
@@ -951,16 +972,10 @@ export default function App() {
     }
     setModal(null);
     playSFX('levelup');
-    notify(
-      bonusGold > 0
-        ? lang === 'id'
-          ? `Hari ditutup! 🔥 Streak ${nextStreak} hari (+${bonusGold} ${symbol}). Tugas siap untuk besok!`
-          : `Day complete! 🔥 ${nextStreak}-day streak (+${bonusGold} ${symbol}). Fresh tasks ready!`
-        : lang === 'id'
-          ? 'Log harian disimpan dan tugas disegarkan untuk sesi baru!'
-          : 'Daily log saved and tasks refreshed for a fresh start!',
-      'success'
-    );
+    if (savedOnDevice) {
+      const saved = tr(lang, 'progressSaved');
+      notify(bonusGold > 0 ? `${saved} +${bonusGold} ${symbol}` : saved, 'success');
+    }
   };
 
   const handleBuyReward = (rewardId: string) => {
@@ -1056,14 +1071,24 @@ export default function App() {
 
   const handleSubmitEvidence = async (record: EvidenceRecord) => {
     const uid = cloudUserRef.current?.uid;
-    setEvidenceList((prev) => {
-      const next = [record, ...prev.filter((item) => item.id !== record.id)].slice(0, 200);
-      saveLocalEvidence(next, uid);
-      return next;
-    });
     if (uid) {
-      await saveEvidenceRecordToCloud(uid, record).catch(() => {});
+      try {
+        await saveEvidenceRecordToCloud(uid, record);
+      } catch {
+        if (cloudUserRef.current?.uid === uid) {
+          notify(lang === 'id' ? 'Bukti belum dapat dikirim ke akun. Periksa koneksi dan coba lagi.' : 'Could not send evidence to your account. Check your connection and try again.', 'error');
+        }
+        return false;
+      }
+      if (cloudUserRef.current?.uid !== uid) return false;
     }
+    const next = [record, ...evidenceList.filter((item) => item.id !== record.id)].slice(0, 200);
+    const savedOnDevice = saveLocalEvidence(next, uid);
+    if (!uid && !savedOnDevice) {
+      notify(lang === 'id' ? 'Bukti belum tersimpan. Periksa penyimpanan perangkat dan coba lagi.' : 'Could not save the evidence. Check your device storage and try again.', 'error');
+      return false;
+    }
+    setEvidenceList(next);
     if (record.targetType === 'dream_step' && playerRef.current) {
       const cur = playerRef.current;
       commitPlayerChange({
@@ -1074,16 +1099,14 @@ export default function App() {
       });
     }
     playSFX('quest');
-    notify(
-      lang === 'id'
-        ? record.reviewStatus === 'submitted'
-          ? 'Bukti nyata terkirim ke Evidence Vault & antrean tinjauan Mentor!'
-          : 'Draft bukti disimpan ke Evidence Vault.'
-        : record.reviewStatus === 'submitted'
-          ? 'Real-world proof submitted to Evidence Vault & Mentor review queue!'
-          : 'Evidence draft saved.',
-      'success'
-    );
+    if (!uid) {
+      notify(lang === 'id' ? 'Bukti tersimpan di perangkat ini.' : 'Evidence was saved on this device.', 'success');
+    } else if (record.reviewStatus === 'submitted') {
+      notify(lang === 'id' ? 'Bukti terkirim dan menunggu tinjauan.' : 'Evidence was submitted and is waiting for review.', 'success');
+    } else {
+      notify(lang === 'id' ? 'Draf bukti tersimpan.' : 'Evidence draft saved.', 'success');
+    }
+    return true;
   };
 
   const handleSaveAwakeningV2 = (result: AwakeningV2Result) => {
@@ -1292,22 +1315,22 @@ export default function App() {
       setModal(null);
       return;
     }
-    if (!isPlayerReady || modal) return;
+    if (!isPlayerReady || modal || (mobileTab === 'gym' && gymData.draft)) return;
     if (!hasCheckInToday && !hasPromptedCheckInOnDate(journal.key, dateKey)) {
       markCheckInPromptedOnDate(journal.key, dateKey);
       setModal({ type: 'checkIn', dateKey, phase, owner: journal.key });
       return;
     }
-    if (missingGym && !hasPromptedGymForOwner(journal.key)) {
+    if (missingGym && mobileTab !== 'gym' && !hasPromptedGymForOwner(journal.key)) {
       markGymPromptedForOwner(journal.key);
       setModal({ type: 'coachSetup', section: 'gym' });
     }
-  }, [isPlayerReady, hasCheckInToday, modal, journal.key, dateKey, phase, missingGym]);
+  }, [isPlayerReady, hasCheckInToday, modal, journal.key, dateKey, phase, missingGym, mobileTab, gymData.draft]);
 
   // Keep Admin directory telemetry synced whenever participant profile/journal/logs update
   useEffect(() => {
     if (!cloudUser || !player || isAdminView || !cloudProfileReady) return;
-    const summary = buildUserTelemetrySummary(player, journal.records, dailyLogs, dateKey, privacySettings);
+    const summary = buildUserTelemetrySummary(player, baseJournal.records, dailyLogs, dateKey, privacySettings);
     const sig = JSON.stringify({ ...summary, updatedAt: 0 });
     if (sig === lastTelemetrySig.current) return;
     const timer = window.setTimeout(() => {
@@ -1315,7 +1338,7 @@ export default function App() {
       void syncUserTelemetrySummary(cloudUser.uid, summary).catch(() => {});
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [cloudUser, player, journal.records, dailyLogs, dateKey, isAdminView, cloudProfileReady, privacySettings]);
+  }, [cloudUser, player, baseJournal.records, dailyLogs, dateKey, isAdminView, cloudProfileReady, privacySettings]);
 
   const evidence = getDailyEvidence(journal.records, dailyLogs, dateKey, player?.age ?? 18);
   const calendarEvents = agenda?.owner === journal.key ? agenda.events : [];
@@ -1331,7 +1354,7 @@ export default function App() {
     const current = playerRef.current;
     if (!current || current.quests.length >= 100 || current.quests.some((item) => item.title === quest.title && item.category === quest.category && item.dreamStepId === quest.dreamStepId)) return;
     commitPlayerChange({ ...current, quests: [quest, ...current.quests] });
-    notify(lang === 'id' ? 'Ditambahkan ke tugas harian.' : 'Added to daily tasks.', 'success');
+    notify(lang === 'id' ? 'Ditambahkan ke Langkah Hari Ini.' : 'Added to your Daily Quest.', 'success');
   };
   const addMicroTask = (title: string, step?: DreamStep) => {
     const clean = title.trim().slice(0, 140);
@@ -1479,7 +1502,15 @@ export default function App() {
 
   const avatarOwner = avatarOwnerKey(cloudUser?.uid);
   const canAccessAdmin = isAdmin || isUnverifiedBootstrapAdmin;
-  const pendingTasksCount = player ? player.quests.filter((q) => !q.completed).length : 0;
+  const gymFulfilled = new Set(player?.quests.filter(quest=>!quest.completed &&
+    completedGym.some(record=>record.dateKey===dateKey && matchingQuest(record,quest))).map(quest=>quest.id));
+  const displayPlayer = player && { ...player, quests:player.quests.map(quest =>
+    gymFulfilled.has(quest.id) ? {...quest,completed:true} : quest),
+    dailyDurationLog:{...player.dailyDurationLog,fitness:Math.max(player.dailyDurationLog.fitness,evidence.fitness)} };
+  const pendingTasksCount = displayPlayer?.quests.filter(quest=>!quest.completed).length ?? 0;
+  const academyOn = isFeatureEnabled(featureFlags, 'academy', { isInternalStaff:isAdmin });
+  const studioOn = isFeatureEnabled(featureFlags, 'businessStudio', { isInternalStaff:isAdmin });
+  const agnesV2On = isFeatureEnabled(featureFlags, 'agnesV2', { isInternalStaff:isAdmin });
 
   // Unauthenticated public visitors see the LevelUp Homepage first, then direct Email/Google login (no offline guest trial)
   const awaitingCloudProfile = Boolean(cloudUser && !isAdminView && !player && !cloudProfileReady);
@@ -1494,6 +1525,8 @@ export default function App() {
     authResolved &&
     !cloudUser &&
     (isAdminView || showAuthScreen);
+
+  const Content = shouldShowLandingHome ? 'div' : 'main';
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -1527,7 +1560,7 @@ export default function App() {
         </div>
       )}
 
-      <main
+      <Content
         className={`flex-grow w-full mx-auto ${
           shouldShowLandingHome ? 'p-0' : 'max-w-7xl px-3 sm:px-6 py-4 sm:py-5'
         } ${
@@ -1618,8 +1651,8 @@ export default function App() {
           <section role="status" className="anime-panel mx-auto max-w-md space-y-3 p-5 text-center">
             <p className="font-bold">{syncStatus === 'error'
               ? (lang === 'id' ? 'Profil akun belum bisa dibuka' : 'Could not load your account profile')
-              : (lang === 'id' ? 'Memuat profil akunmu…' : 'Loading your account profile…')}</p>
-            <p className="text-xs text-slate-600">{lang === 'id'
+              : savingNewProfile ? tr(lang, 'savingProgress') : (lang === 'id' ? 'Memuat profil akunmu…' : 'Loading your account profile…')}</p>
+            <p className="text-xs text-slate-600">{syncStatus === 'error' ? tr(lang, 'syncError') : lang === 'id'
               ? 'Level Up mengambil data akun yang tersimpan sebelum menampilkan profil.'
               : 'Level Up checks your saved account data before opening the profile.'}</p>
             {syncStatus === 'error' && <button type="button" className="rounded bg-slate-900 px-3 py-2 text-xs text-white"
@@ -1645,63 +1678,28 @@ export default function App() {
           </div>
         ) : (
           <section className="space-y-5">
-            {(() => {
-              const academyOn = isFeatureEnabled(featureFlags, 'academy', { isInternalStaff: isAdmin });
-              const studioOn = isFeatureEnabled(featureFlags, 'businessStudio', { isInternalStaff: isAdmin });
-              const agnesV2On = isFeatureEnabled(featureFlags, 'agnesV2', { isInternalStaff: isAdmin });
-              if (!academyOn && !studioOn && !agnesV2On) return null;
-              return (
-                <nav
-                  aria-label="LevelUp 2.0 Workspaces"
-                  className="anime-panel px-2.5 py-2 flex flex-wrap items-center gap-1.5 bg-white border border-sky-200"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setActiveWorkspace('today')}
-                    className={`px-3 py-1.5 rounded font-hud font-bold text-xs transition ${
-                      activeWorkspace === 'today' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {lang === 'id' ? 'Command Center' : 'Command Center'}
-                  </button>
-                  {academyOn && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveWorkspace('academy')}
-                      className={`px-3 py-1.5 rounded font-hud font-bold text-xs transition ${
-                        activeWorkspace === 'academy' ? 'bg-indigo-700 text-white' : 'bg-indigo-50 text-indigo-900 hover:bg-indigo-100'
-                      }`}
-                    >
-                      LevelUp Academy
-                    </button>
-                  )}
-                  {studioOn && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveWorkspace('studio')}
-                      className={`px-3 py-1.5 rounded font-hud font-bold text-xs transition ${
-                        activeWorkspace === 'studio' ? 'bg-emerald-700 text-white' : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
-                      }`}
-                    >
-                      Business Studio (16)
-                    </button>
-                  )}
-                  {agnesV2On && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveWorkspace('agnes')}
-                      className={`px-3 py-1.5 rounded font-hud font-bold text-xs transition ${
-                        activeWorkspace === 'agnes' ? 'bg-sky-700 text-white' : 'bg-sky-50 text-sky-900 hover:bg-sky-100'
-                      }`}
-                    >
-                      Agnes AI 2.0 (10)
-                    </button>
-                  )}
-                </nav>
-              );
-            })()}
-
-            {activeWorkspace === 'academy' ? (
+            <MobileNav activeTab={mobileTab} onSelectTab={navigateApp} pendingTasksCount={pendingTasksCount} lang={lang} />
+            {mobileTab === 'skills' && (academyOn || studioOn) && (
+              <div className="anime-panel flex flex-wrap gap-2 p-2">
+                <button type="button" onClick={() => setActiveWorkspace('today')} className="rounded bg-slate-100 px-3 py-2 text-sm">{lang === 'id' ? 'Skill' : 'Skills'}</button>
+                {academyOn && <button type="button" onClick={() => setActiveWorkspace('academy')} className="rounded bg-indigo-50 px-3 py-2 text-sm">Level Up Academy</button>}
+                {studioOn && <button type="button" onClick={() => setActiveWorkspace('studio')} className="rounded bg-emerald-50 px-3 py-2 text-sm">Business Studio</button>}
+              </div>
+            )}
+            {mobileTab === 'perks' && <div className="anime-panel flex flex-wrap gap-2 p-2">
+              <button type="button" onClick={() => setActiveWorkspace('today')} className="rounded bg-slate-100 px-3 py-2 text-sm">{lang === 'id' ? 'Hadiah & berita' : 'Rewards & news'}</button>
+              {agnesV2On && <button type="button" onClick={() => setActiveWorkspace('agnes')} className="rounded bg-sky-50 px-3 py-2 text-sm">Agnes AI</button>}
+              <button type="button" onClick={() => setModal({type:'settings',tab:'app'})} className="rounded bg-slate-100 px-3 py-2 text-sm">{lang === 'id' ? 'Pengaturan' : 'Settings'}</button>
+            </div>}
+            {mobileTab === 'gym' ? (
+              <Suspense fallback={<p role="status">{lang === 'id' ? 'Memuat Gym…' : 'Loading Gym…'}</p>}>
+                <GymWorkspace key={journal.key} player={player} lang={lang} evidence={evidence} journal={journal.records}
+                  data={gymData} owner={journal.key} onEditProfile={() => setModal({type:'coachSetup',section:'gym'})} onCheckIn={openCheckIn}
+                  legacyPanel={<GymCoach player={displayPlayer ?? player} lang={lang} evidence={evidence} records={journal.records}
+                    coinConfig={coinConfig} onEdit={() => setModal({type:'coachSetup',section:'gym'})}
+                    onAdd={addCoachQuest} onCompleteQuest={quest=>setModal({type:'completeQuest',quest})} />} />
+              </Suspense>
+            ) : activeWorkspace === 'academy' && academyOn ? (
               <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-slate-600">Loading LevelUp Academy...</div>}>
                 <AcademyWorkspace
                   uid={cloudUser?.uid}
@@ -1719,7 +1717,7 @@ export default function App() {
                   onNotify={notify}
                 />
               </Suspense>
-            ) : activeWorkspace === 'studio' ? (
+            ) : activeWorkspace === 'studio' && studioOn ? (
               <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-slate-600">Loading Business Studio...</div>}>
                 <BusinessStudioWorkspace
                   uid={cloudUser?.uid}
@@ -1731,7 +1729,7 @@ export default function App() {
                   onNotify={notify}
                 />
               </Suspense>
-            ) : activeWorkspace === 'agnes' ? (
+            ) : activeWorkspace === 'agnes' && agnesV2On ? (
               <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-slate-600">Loading Agnes AI 2.0...</div>}>
                 <AgnesCopilotWorkspace
                   player={player}
@@ -1754,16 +1752,26 @@ export default function App() {
               </Suspense>
             ) : (
             <>
+            {(mobileTab === 'status' || mobileTab === 'tasks') && <div className="flex gap-2">
+              <button type="button" aria-pressed={mobileTab === 'status'} onClick={() => navigateApp('status')} className="rounded border border-slate-300 bg-white px-4 py-2 text-sm">{lang === 'id' ? 'Ringkasan' : 'Overview'}</button>
+              <button type="button" aria-pressed={mobileTab === 'tasks'} onClick={() => navigateApp('tasks')} className="rounded border border-slate-300 bg-white px-4 py-2 text-sm">{lang === 'id' ? 'Tugas' : 'Tasks'}</button>
+            </div>}
+            {mobileTab === 'status' && completedGym.some(record=>record.dateKey===dateKey) && <section className="anime-panel flex flex-wrap items-center justify-between gap-2 p-3">
+              <div className="min-w-0"><h2 className="font-bold">{lang === 'id' ? 'Latihan hari ini' : 'Today’s workouts'}</h2>
+                <ul className="text-sm text-slate-700">{completedGym.filter(record=>record.dateKey===dateKey).map(record=>
+                  <li key={record.id} className="break-words">{record.title} · {Math.ceil(record.durationSeconds/60)} min</li>)}</ul></div>
+              <button type="button" className="rounded border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-950" onClick={()=>navigateApp('gym')}>{lang === 'id' ? 'Buka Gym' : 'Open Gym'}</button>
+            </section>}
             {journal.syncError && <p role="status" className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
               {lang === 'id' ? 'Jurnal tersimpan di perangkat. Sinkronisasi Cloud sedang bermasalah.' : 'Journal is on this device. Cloud sync is currently unavailable.'}
             </p>}
-            {reflection && <div className={mobileTab === 'status' ? 'block' : 'hidden lg:block'}>
+            {reflection && <div className={mobileTab === 'status' ? 'block' : 'hidden'}>
               <DailyReflectionCard lang={lang} reflection={reflection} />
             </div>}
             {(isFeatureEnabled(featureFlags, 'awakeningV2', { isInternalStaff: isAdmin }) ||
               isFeatureEnabled(featureFlags, 'pathways', { isInternalStaff: isAdmin }) ||
               Boolean(player.awakeningV2Completed)) && (
-              <div className={mobileTab === 'status' ? 'block' : 'hidden lg:block'}>
+              <div className={mobileTab === 'status' ? 'block' : 'hidden'}>
                 <DimensionsHudPanel
                   player={player}
                   lang={lang}
@@ -1775,7 +1783,7 @@ export default function App() {
             {/* ROW 1: STATUS | NUTRITION | ENERGY */}
             <div
               className={`${
-                mobileTab === 'status' ? 'grid' : 'hidden lg:grid'
+                mobileTab === 'status' ? 'grid' : 'hidden'
               } grid-cols-1 lg:grid-cols-12 gap-5`}
             >
               <div className="lg:col-span-4">
@@ -1793,8 +1801,8 @@ export default function App() {
             {/* ROW 2: DREAM ROADMAP | DAILY TASKS | AUTO SKILL ARSENAL */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div
-                className={`lg:col-span-5 ${
-                  mobileTab === 'dream' ? 'block' : 'hidden lg:block'
+                className={`lg:col-span-12 ${
+                  mobileTab === 'dream' ? 'block' : 'hidden'
                 }`}
               >
                 <DreamRoadmapPanel
@@ -1828,12 +1836,13 @@ export default function App() {
               </div>
 
               <div
-                className={`lg:col-span-4 ${
-                  mobileTab === 'tasks' ? 'block' : 'hidden lg:block'
+                className={`lg:col-span-12 ${
+                  mobileTab === 'tasks' ? 'block' : 'hidden'
                 }`}
               >
                 <DailyTasksPanel
-                  player={player}
+                  player={displayPlayer ?? player}
+                  gymFulfilled={gymFulfilled}
                   lang={lang}
                   filter={questFilter}
                   coinConfig={coinConfig}
@@ -1859,8 +1868,8 @@ export default function App() {
               </div>
 
               <div
-                className={`lg:col-span-3 ${
-                  mobileTab === 'skills' ? 'block' : 'hidden lg:block'
+                className={`lg:col-span-12 ${
+                  mobileTab === 'skills' ? 'block' : 'hidden'
                 }`}
               >
                 <SkillArsenalPanel
@@ -1871,17 +1880,14 @@ export default function App() {
               </div>
             </div>
 
-            <div className={`grid gap-4 lg:grid-cols-2 ${mobileTab !== 'tasks' ? 'hidden lg:grid' : ''}`}>
+            <div className={`grid gap-4 lg:grid-cols-2 ${mobileTab !== 'tasks' ? 'hidden' : ''}`}>
               <CareerCoach key={journal.key} owner={journal.key} player={player} lang={lang} records={journal.records}
                 onEdit={() => setModal({ type: 'coachSetup', section: 'career' })} onAdd={addMicroTask} onAgenda={updateAgenda}
                 onCalendarSynced={handleCalendarSynced} />
-              <GymCoach player={player} lang={lang} evidence={evidence} records={journal.records} coinConfig={coinConfig}
-                onEdit={() => setModal({ type: 'coachSetup', section: 'gym' })} onAdd={addCoachQuest}
-                onCompleteQuest={(q) => setModal({ type: 'completeQuest', quest: q })} />
             </div>
 
             {/* ROW 3: REWARD EXCHANGE + GROWTH NEWS */}
-            <div className={mobileTab === 'perks' ? 'block' : 'hidden lg:block'}>
+            <div className={mobileTab === 'perks' ? 'block' : 'hidden'}>
               <RewardsAndGrowth player={player} lang={lang}
                 coinConfig={coinConfig}
                 recentTransactions={coinTransactions}
@@ -1894,20 +1900,7 @@ export default function App() {
             )}
           </section>
         )}
-      </main>
-
-      {player && !isAdminView && !shouldShowAuthGate && !shouldShowLandingHome && (
-        <MobileNav
-          activeTab={mobileTab}
-          onSelectTab={(t) => {
-            playSFX('click');
-            setMobileTab(t);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          pendingTasksCount={pendingTasksCount}
-          lang={lang}
-        />
-      )}
+      </Content>
 
       {/* MODALS */}
       {modal?.type === 'science' && (
@@ -2039,7 +2032,10 @@ export default function App() {
             }
             commitPlayerChange(next);
             setModal(null);
-            if (changed) void runTaskBreakdown(next, true);
+            if (changed) {
+              notify(tr(lang, dreamSteps.some((step) => step.archived) ? 'goalChanged' : 'goalDirectionChanged'), 'info');
+              void runTaskBreakdown(next, true);
+            }
           }}
           onClose={() => setModal(null)}
         />

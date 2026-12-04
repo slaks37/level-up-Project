@@ -95,9 +95,9 @@ export function NutritionPanel({ evidence, onOpen, lang }: { evidence: DailyEvid
 }
 
 const statusCopy = {
-  rest: { icon: '😮‍💨', label: { id: 'Perlu jeda', en: 'Time for a break' }, color: 'bg-amber-50 border-amber-200 text-amber-950' },
+  rest: { icon: '😮‍💨', label: { id: 'Beri ruang untuk istirahat', en: 'Make room for a break' }, color: 'bg-amber-50 border-amber-200 text-amber-950' },
   watch: { icon: '🌤️', label: { id: 'Perhatikan pemulihan', en: 'Check your recovery' }, color: 'bg-sky-50 border-sky-200 text-sky-950' },
-  steady: { icon: '🙂', label: { id: 'Energi tampak stabil', en: 'Energy looks steady' }, color: 'bg-emerald-50 border-emerald-200 text-emerald-950' },
+  steady: { icon: '🙂', label: { id: 'Catatan energi cukup stabil', en: 'Your energy entries look steady' }, color: 'bg-emerald-50 border-emerald-200 text-emerald-950' },
   unknown: { icon: '📝', label: { id: 'Butuh catatan hari ini', en: 'Add today’s check-in' }, color: 'bg-slate-50 border-slate-200 text-slate-900' },
 };
 
@@ -174,7 +174,7 @@ export function BodyConditionPanel({ owner, evidence, phase, lang, coreCharge, o
         {evidence.recentSleep.length > 0 && <p className="text-xs text-slate-600">{id ? 'Tidur sebelumnya' : 'Previous sleep'} · {evidence.recentSleep.join(' / ')} {id ? 'jam' : 'h'}</p>}
         {phase === 'evening' && evidence.completed.length > 0 && (
           <div className="rounded border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-950">
-            <p className="font-bold">{id ? 'Bagus, ini yang sudah kamu lakukan' : 'Good work, here’s what you did'}</p>
+            <p className="font-bold">{id ? 'Ini yang sudah kamu jalani hari ini' : 'Here’s what you did today'}</p>
             <ul className="mt-1 list-disc space-y-1 break-words pl-4">{evidence.completed.slice(0, 4).map((item) => <li key={item}>{item}</li>)}</ul>
             {evidence.completed.length > 4 && <button className="mt-1 underline" type="button" onClick={onOpen}>{id ? 'Lihat semua aktivitas' : 'See all activity'}</button>}
           </div>
@@ -298,9 +298,9 @@ export function DailyCheckInModal({
   };
   const title = phase === 'morning' ? (id ? `Selamat pagi, ${name}` : `Good morning, ${name}`) :
     phase === 'day' ? (id ? `Halo, ${name}` : `Hello, ${name}`) : (id ? `Selamat malam, ${name}` : `Good evening, ${name}`);
-  const prompt = phase === 'morning' ? (id ? 'Apa kabar? Apa target yang ingin kamu kerjakan hari ini?' : 'How are you? What targets would you like to complete today?') :
-    phase === 'day' ? (id ? 'Bagaimana harimu sejauh ini? Apa target atau aktivitas yang ingin dicatat?' : 'How is your day going? What targets or activities would you like to log?') :
-      (id ? 'Terima kasih sudah menjalani hari ini. Apa lagi yang ingin kamu catat atau siapkan?' : 'Well done for showing up today. What else would you like to record or prepare?');
+  const prompt = phase === 'morning' ? (id ? 'Apa kabar? Hari baru, kemungkinan baru. Apa satu hal yang ingin kamu jalani hari ini?' : 'How are you? A new day brings new possibilities. What is one thing you would like to make time for?') :
+    phase === 'day' ? (id ? 'Bagaimana harimu sejauh ini? Apa yang sudah kamu jalani atau ingin kamu catat?' : 'How has your day been so far? What have you done or would you like to record?') :
+      (id ? 'Terima kasih sudah menjalani hari ini. Adakah momen yang ingin kamu ingat atau hal yang bisa menunggu sampai besok?' : 'Thank you for making it through today. Is there something you want to remember or leave until tomorrow?');
   return (
     <ModalShell title={title} icon={<ClipboardList className="size-4 text-sky-700" />} onClose={onClose}>
       <form className="space-y-3" onSubmit={(event) => {
@@ -472,7 +472,7 @@ export function DailyCheckInModal({
         </label>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={BUTTON}>{id ? 'Nanti' : 'Later'}</button>
-          <button type="submit" className="rounded bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-sky-900">{id ? 'Simpan check-in' : 'Save check-in'}</button>
+          <button type="submit" className="rounded bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-sky-900">{id ? 'Simpan catatan' : 'Save check-in'}</button>
         </div>
       </form>
     </ModalShell>

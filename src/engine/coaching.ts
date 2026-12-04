@@ -388,13 +388,13 @@ export function planDailyFocus(player: PlayerProfile, evidence: DailyEvidence, e
   const light = evidence.status === 'rest' || evidence.status === 'watch';
   const goalsDone = getCurrentDreamSteps(player).some((step) => step.completed);
   const note = evidence.status === 'rest'
-    ? (id ? 'Sisihkan waktu untuk pulih. Pilih satu tindak lanjut singkat bila masih perlu.' : 'Make time to recover. Pick one short follow-up if needed.')
+    ? (id ? 'Istirahat juga mendukung pertumbuhanmu. Kalau ada hal mendesak, pilih satu tindak lanjut yang ringan.' : 'Rest supports your growth, too. If something is urgent, choose one light follow-up.')
     : phase === 'evening'
-      ? (id ? 'Tutup hari dengan mencatat hasil karier & impian, lalu siapkan satu langkah untuk besok.' : 'Close the day by recording career & dream wins, then pick one step for tomorrow.')
+      ? (id ? 'Catat apa yang ingin kamu ingat dari hari ini. Kalau membantu, sisakan satu catatan untuk besok.' : 'Record what you want to remember from today. Leave yourself one note for tomorrow if it helps.')
       : light
-        ? (id ? 'Sisakan jeda dan pilih satu langkah ringan agar karier & impian tetap bergerak.' : 'Leave room for a break and pick one light step to keep career & dream moving.')
+        ? (id ? 'Sisakan waktu untuk jeda. Jika ingin melanjutkan, pilih satu langkah ringan.' : 'Leave room for a break. If you want to continue, choose one small step.')
         : active
-          ? (id ? `Jalankan 2 jalur hari ini: tugas karier harian + 1 langkah kecil Peta Impian (${active.title}).` : `Run both tracks today: daily career work + 1 small Dream Roadmap step (${active.title}).`)
+          ? (id ? `Pilih yang cocok hari ini, dari tugas pekerjaan atau satu langkah Peta Impian (${active.title}).` : `Choose what fits today, from your work tasks or one small Dream Map step (${active.title}).`)
           : goalsDone
             ? (id ? 'Tahapmu sudah selesai. Tinjau hasil sebelum memilih target berikutnya.' : 'Your milestones are complete. Review your results before picking the next goal.')
             : (id ? 'Pilih satu hasil karier dan satu langkah impian untuk hari ini.' : 'Choose one career outcome and one dream step for today.');

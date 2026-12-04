@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { brandName, brandTitle } from './src/data/brand.ts';
+import { brandDescription, brandTitle } from './src/data/brand.ts';
 
 export default defineConfig({
   plugins: [
@@ -13,8 +13,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
         name: brandTitle,
-        short_name: brandName,
-        description: 'Awaken Your Entrepreneurial Spirit — Level Up Yourself. Level Up Your Business. Level Up Your Impact.',
+        short_name: 'Level Up',
+        description: brandDescription,
         theme_color: '#0f172a',
         background_color: '#eef2f6',
         display: 'standalone',

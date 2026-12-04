@@ -1,3 +1,4 @@
+import type { Equipment, GymLocation } from './data/exercises';
 import type { DevelopmentDimension } from './engine/v2/dimensions';
 import type { PathwayId } from './engine/v2/pathways';
 import type { BusinessStageCode } from './engine/v2/progression';
@@ -10,7 +11,7 @@ export type QuestCategory = 'STUDY' | 'CAREER' | 'FITNESS';
 export type QuestFilter = 'ALL' | QuestCategory;
 export type QuestUnitType = 'MINUTES' | 'REPS';
 export type ProfessionCategory = 'AGRI' | 'BIZ' | 'TECH' | 'EDU';
-export type MobileTab = 'status' | 'tasks' | 'dream' | 'skills' | 'perks';
+export type MobileTab = 'status' | 'tasks' | 'dream' | 'gym' | 'skills' | 'perks';
 
 export interface Biometrics {
   bmi: number;
@@ -66,12 +67,18 @@ export interface CareerProfile {
   nextAction: string;
 }
 export interface GymProfile {
-  goal: 'strength' | 'endurance' | 'general';
+  goal: 'strength' | 'endurance' | 'general' | 'muscle' | 'mobility' | 'weight' | 'lifestyle' | 'custom';
   level: 'beginner' | 'regular';
   equipment: 'home' | 'gym';
   days: number;
   limitations: string;
   currentPain: boolean;
+  location?: GymLocation;
+  sessionMinutes?: number;
+  trainingWeekdays?: number[];
+  availableGear?: Equipment[];
+  preferredExercises?: string[];
+  customGoal?: string;
 }
 
 export interface Quest {

@@ -13,7 +13,9 @@
     "dev:server": "npm --prefix server run dev",
     "dev:full": "concurrently -n WEB,API -c cyan,yellow \"npm run dev\" \"npm run dev:server\"",
     "build:server": "npm --prefix server run build",
-    "build:all": "npm run build && npm run build:server"
+    "build:all": "npm run build && npm run build:server",
+    "test:gym:rules": "node scripts/test-gym-rules.mjs",
+    "test:gym:browser": "node scripts/test-gym-browser.mjs"
   },
   "keywords": [],
   "author": "",
@@ -27,11 +29,13 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.2",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.0.7",
+    "playwright-core": "^1.65.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",

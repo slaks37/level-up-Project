@@ -59,7 +59,7 @@ const WING_LABELS: Array<{ id: StudioWing; labelId: string; labelEn: string }> =
 
 const ORIGIN_BADGE: Record<EvidenceOrigin, { id: string; en: string; cls: string }> = {
   user_input: { id: 'Input Pendiri', en: 'Founder Input', cls: 'bg-slate-100 text-slate-800 border-slate-300' },
-  ai_assumption: { id: 'Asumsi AI · Belum Tervalidasi', en: 'AI Assumption · Unvalidated', cls: 'bg-amber-100 text-amber-950 border-amber-300' },
+  ai_assumption: { id: 'Asumsi dari AI · Perlu diuji', en: 'AI suggestion · Needs testing', cls: 'bg-amber-100 text-amber-950 border-amber-300' },
   validated_evidence: { id: 'Bukti Lapangan Tervalidasi', en: 'Validated Field Evidence', cls: 'bg-emerald-100 text-emerald-950 border-emerald-300' },
 };
 
@@ -445,7 +445,7 @@ export const BusinessStudioWorkspace: React.FC<BusinessStudioWorkspaceProps> = (
 
                 {venture.experiments.length === 0 ? (
                   <p className="text-center py-6 text-slate-500">
-                    {id ? 'Belum ada eksperimen pasar. Mulai dengan 1 hipotesis kecil yang bisa diuji minggu ini.' : 'No experiments yet. Start with 1 small hypothesis to test this week.'}
+                    {id ? 'Pilih satu asumsi tentang pelanggan dan catat cara sederhana untuk mengujinya.' : 'Choose one assumption about customers and record a simple way to test it.'}
                   </p>
                 ) : (
                   <div className="space-y-2">

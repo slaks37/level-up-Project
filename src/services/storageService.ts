@@ -64,11 +64,12 @@ export function loadLocalLogs(uid?: string): DailyLogEntry[] {
   }
 }
 
-export function saveLocalLogs(logs: DailyLogEntry[], uid?: string): void {
+export function saveLocalLogs(logs: DailyLogEntry[], uid?: string): boolean {
   try {
     localStorage.setItem(uid ? KEYS.LOGS + ':' + uid : KEYS.LOGS, JSON.stringify(logs.slice(0, 60)));
+    return true;
   } catch {
-    // Ignore
+    return false;
   }
 }
 

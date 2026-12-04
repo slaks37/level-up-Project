@@ -84,7 +84,7 @@ export function PromoNewsPanel({ lang }: { lang: Language }) {
           <p role="status" className="rounded bg-amber-50 p-2 text-xs text-amber-900">{id ? 'Pembaruan dari sebagian atau seluruh sumber belum tersedia.' : 'Some or all sources could not be refreshed.'}</p>}
         {items.length === 0 && <p role="status" className="text-xs text-slate-700">{loading
           ? (id ? 'Memuat berita…' : 'Loading news…')
-          : (id ? 'Belum ada promo terverifikasi untuk hari ini.' : 'No verified promotions for today yet.')}</p>}
+          : (id ? 'Belum ada promo terverifikasi hari ini. Kamu bisa memeriksa lagi nanti.' : 'There are no verified promotions for today. You can check again later.')}</p>}
         <div className="max-h-[440px] space-y-2 overflow-y-auto pr-1">
           {items.map((item) => (
             <article key={item.source + item.title} className="space-y-1 rounded border border-slate-200 bg-slate-50 p-2.5">

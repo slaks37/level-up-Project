@@ -691,11 +691,29 @@ service cloud.firestore {
         (!('career' in data) || (data.career is map &&
           data.career.keys().hasOnly(['industry','responsibilities','managesTeam','usesSprints','project','projectStatus','lastMeeting','nextAction']))) &&
         (!('gym' in data) || (data.gym is map &&
-          data.gym.keys().hasOnly(['goal','level','equipment','days','limitations','currentPain'])));
+          data.gym.keys().hasOnly(['goal','level','equipment','days','limitations','currentPain','location','sessionMinutes','trainingWeekdays','availableGear','preferredExercises','customGoal'])));
     }
 
     function isValidProfile(data, userId) {
       return isValidProgressionAxis(data) && isValidProfileBase(data, userId);
+    }
+
+    function validGymSession(data, sessionId) {
+      let fields = ['version','title','dateKey','startedAt','finishedAt','durationSeconds','revision',
+        'baseQuestId','log','fatigue','pain','notes','status'];
+      return sessionId.matches('[0-9a-f-]{36}') && data.keys().hasAll(fields) && data.keys().hasOnly(fields) &&
+        data.version == 1 && isValidDateKey(data.dateKey) &&
+        data.startedAt is int && data.startedAt > 0 &&
+        data.finishedAt is int && data.finishedAt >= data.startedAt &&
+        isIntInRange(data.durationSeconds, 0, 43200) &&
+        data.durationSeconds <= (data.finishedAt - data.startedAt + 999) / 1000 &&
+        isIntInRange(data.revision, 1, 100000) && isValidString(data.baseQuestId, 0, 160) &&
+        data.pain is bool && data.fatigue in ['', 'manageable','tired','very_tired'] &&
+        (data.status == 'deleted'
+          ? data.log == '' && data.notes == '' && data.title == '' && data.baseQuestId == '' && data.fatigue == '' && !data.pain
+          : data.status == 'completed' && isValidString(data.title, 1, 100) && isValidString(data.notes, 0, 500) &&
+            isValidString(data.log, 1, 5500) &&
+            data.log.matches('([a-z0-9-]{1,40}~(l:[1-9][0-9]{0,5}:[1-9][0-9]{0,2}|r:[1-9][0-9]{0,2}|[th]:[1-9][0-9]{0,4}|d:[1-9][0-9]{0,5}:[1-9][0-9]{0,4});)+'));
     }
 
     function isValidJournalEntry(data, entryId) {
@@ -1096,6 +1114,17 @@ service cloud.firestore {
         allow get, list: if isOwner(userId);
         allow create, update: if isOwner(userId) && isValidJournalEntry(request.resource.data, entryId);
         allow delete: if isOwner(userId);
+      }
+
+      // Dedicated Gym records are owner-only, including when staff have journal consent.
+      match /workoutSessions/{sessionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && validGymSession(request.resource.data,sessionId);
+        allow update: if isOwner(userId) && resource.data.status == 'completed' &&
+          request.resource.data.revision > resource.data.revision &&
+          areImmutableFieldsUnchanged(['dateKey','startedAt','finishedAt','durationSeconds','version']) &&
+          validGymSession(request.resource.data,sessionId);
+        allow delete: if false;
       }
 
       // Tier 1 Private: Daily progress logs keyed by YYYY-MM-DD (strictly owner-only)

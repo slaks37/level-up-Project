@@ -111,7 +111,7 @@ export const AwakeningV2Modal: React.FC<AwakeningV2ModalProps> = ({
 
   return (
     <ModalShell
-      title={id ? 'AWAKENING 2.0 · JALUR PENGEMBANGAN & MISI' : 'AWAKENING 2.0 · PATHWAY & PURPOSE'}
+      title={id ? 'Pilih arah pertumbuhanmu' : 'Choose a direction for your growth'}
       icon={<Compass className="w-4 h-4 text-sky-600" />}
       maxWidth="max-w-2xl"
       onClose={onClose}
@@ -122,8 +122,8 @@ export const AwakeningV2Modal: React.FC<AwakeningV2ModalProps> = ({
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>
               {id
-                ? 'Progres lama 100% aman (Level, EXP, Koin, Skill, Jurnal & Profesi tetap dipertahankan). Kami tidak meminta data medis atau rekening pribadi.'
-                : 'Existing progress is 100% preserved (Level, EXP, Coins, Skills, Journal & Profession stay intact). No sensitive medical or bank data required.'}
+                ? 'Kamu bisa memilih arah, hari yang cocok, dan kemampuan yang ingin kamu latih. Isian ini opsional.'
+                : 'Choose a direction, days that work for you, and skills you want to practice. These details are optional.'}
             </span>
           </div>
           <span className="font-mono text-[10px] font-bold shrink-0">

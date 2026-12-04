@@ -60,7 +60,7 @@ export const DimensionsHudPanel: React.FC<DimensionsHudPanelProps> = ({
       <div className="blender-bar px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-[10px] font-bold text-slate-800 flex items-center gap-1.5">
           <Compass className="w-3.5 h-3.5 text-sky-600" />
-          {id ? 'LEVELUP 2.0 · 7 DIMENSI & 3 POROS PROGRES' : 'LEVELUP 2.0 · 7 DIMENSIONS & 3-AXIS PROGRESSION'}
+          {id ? 'Tujuh bidang pertumbuhanmu' : 'Your seven areas of growth'}
         </span>
         <div className="flex items-center gap-1.5">
           <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-200">
@@ -83,8 +83,8 @@ export const DimensionsHudPanel: React.FC<DimensionsHudPanelProps> = ({
             <p className="text-orange-950">
               <strong className="font-bold">Awakening 2.0 (Opsional):</strong>{' '}
               {id
-                ? 'Pilih jalur pengembangan (termasuk Sociopreneur 10 tahap) & misi hidupmu. Semua level, koin, dan progres lama 100% aman.'
-                : 'Choose a development pathway (including the 10-stage Sociopreneur roadmap) & purpose. Existing levels, coins, and history stay 100% safe.'}
+                ? 'Jika ingin mengeksplorasi arah baru, pilih jalur pengembangan dan tulis apa yang berarti bagimu.'
+                : 'If you want to explore a new direction, choose a growth pathway and write what matters to you.'}
             </p>
             <button
               type="button"
@@ -118,7 +118,7 @@ export const DimensionsHudPanel: React.FC<DimensionsHudPanelProps> = ({
                 {id ? 'Competency Level' : 'Competency Level'}
               </p>
               <p className="text-[10px] text-slate-600">
-                {id ? 'Asesmen & bukti terverifikasi' : 'Verified assessments & evidence'}
+                {id ? 'Asesmen dan bukti yang sudah diverifikasi' : 'Verified assessments & evidence'}
               </p>
             </div>
             <span className="font-hud text-lg font-bold text-indigo-900">Lv.{competencyLevel}</span>

@@ -39,7 +39,7 @@ function translateAuthError(err: unknown, lang: Language): string {
   const code = (err as { code?: string })?.code || '';
   const mapId: Record<string, string> = {
     'auth/invalid-credential': 'Email atau password salah. Periksa kembali.',
-    'auth/wrong-password': 'Password salah.',
+    'auth/wrong-password': 'Periksa kembali email dan kata sandimu.',
     'auth/user-not-found': 'Akun dengan email ini belum terdaftar.',
     'auth/email-already-in-use': 'Email ini sudah terdaftar. Silakan masuk (Login).',
     'auth/weak-password': 'Password terlalu lemah (minimal 6 karakter).',
@@ -47,11 +47,11 @@ function translateAuthError(err: unknown, lang: Language): string {
     'auth/too-many-requests': 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
     'auth/popup-closed-by-user': 'Popup login Google ditutup sebelum selesai.',
     'auth/unauthorized-domain':
-      'Domain ini belum terdaftar di Firebase Authentication > Authorized Domains.',
+      'Masuk lewat Google belum tersedia di alamat ini. Coba dengan email atau hubungi pengelola.',
   };
   const mapEn: Record<string, string> = {
     'auth/invalid-credential': 'Incorrect email or password.',
-    'auth/wrong-password': 'Incorrect password.',
+    'auth/wrong-password': 'Check your email and password and try again.',
     'auth/user-not-found': 'No account found with this email.',
     'auth/email-already-in-use': 'This email is already registered. Please sign in.',
     'auth/weak-password': 'Password is too weak (minimum 6 characters).',
@@ -59,12 +59,12 @@ function translateAuthError(err: unknown, lang: Language): string {
     'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
     'auth/popup-closed-by-user': 'Google sign-in popup was closed.',
     'auth/unauthorized-domain':
-      'This domain is not authorized in Firebase Auth > Authorized Domains.',
+      'Google sign-in is unavailable at this address. Try email or contact support.',
   };
 
   const table = lang === 'id' ? mapId : mapEn;
   if (code && table[code]) return table[code];
-  return err instanceof Error ? err.message : String(err);
+  return lang === 'id' ? 'Akses akun belum berhasil. Periksa koneksi lalu coba lagi.' : 'We could not access your account. Check your connection and try again.';
 }
 
 export const AuthView: React.FC<AuthViewProps> = ({
@@ -118,16 +118,16 @@ export const AuthView: React.FC<AuthViewProps> = ({
         if (adminOnly) await requireAdminSession(user);
         onNotify(
           lang === 'id'
-            ? 'Berhasil masuk! Menyinkronkan data dari Cloud...'
-            : 'Signed in! Syncing your data from Cloud...',
+            ? 'Kamu sudah masuk. Sedang membuka profil akunmu…'
+            : 'You are signed in. Opening your account profile…',
           'success'
         );
       } else if (mode === 'register' && !adminOnly) {
         await signUpWithEmail(email, password, displayName);
         onNotify(
           lang === 'id'
-            ? 'Akun berhasil dibuat! Cek inbox email untuk verifikasi (opsional).'
-            : 'Account created! Check your inbox for the verification email.',
+            ? 'Akunmu sudah dibuat. Kamu bisa memeriksa email untuk verifikasi.'
+            : 'Your account is ready. You can check your inbox for the verification email.',
           'success'
         );
       } else {
@@ -155,8 +155,8 @@ export const AuthView: React.FC<AuthViewProps> = ({
       else await signInWithGoogle();
       onNotify(
         lang === 'id'
-          ? 'Berhasil login dengan Google! Sinkronisasi aktif.'
-          : 'Signed in with Google! Cloud Sync active.',
+          ? 'Kamu sudah masuk dengan Google.'
+          : 'You signed in with Google.',
         'success'
       );
     } catch (err) {
@@ -187,7 +187,10 @@ export const AuthView: React.FC<AuthViewProps> = ({
               className="w-12 h-12 rounded-lg mx-auto shadow-sm"
             />
             <h1 className="font-hud font-bold text-2xl text-slate-900 tracking-wide">
-              {adminOnly ? 'ADMIN CONTROL CENTER' : 'LEVEL UP SYSTEM'}
+              {adminOnly ? (lang === 'id' ? 'Akses admin Level Up' : 'Level Up admin access') : mode === 'register'
+                ? (lang === 'id' ? 'Mulai perjalananmu' : 'Start your journey')
+                : mode === 'reset' ? (lang === 'id' ? 'Atur ulang kata sandimu' : 'Reset your password')
+                  : (lang === 'id' ? 'Selamat datang kembali' : 'Welcome back')}
             </h1>
             <p className="text-xs text-slate-600">
               {adminOnly
@@ -195,8 +198,8 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   ? 'Masuk dengan email terverifikasi yang sudah diberi akses admin.'
                   : 'Sign in with an account that has admin access.'
                 : lang === 'id'
-                  ? 'Masuk dengan Email atau Google untuk sinkronisasi otomatis HP ↔ Laptop dan akses Shared Agnes AI.'
-                  : 'Sign in with Email or Google for real-time Phone ↔ Laptop sync and Shared Agnes AI access.'}
+                  ? 'Gunakan email atau Google. Masuk dengan akun yang sama untuk melanjutkan dari perangkat lain.'
+                  : 'Use email or Google. Sign into the same account to continue on another device.'}
             </p>
           </div>
 
@@ -238,11 +241,13 @@ export const AuthView: React.FC<AuthViewProps> = ({
           <form onSubmit={handleSubmit} className="space-y-3">
             {mode === 'register' && (
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="auth-name" className="block text-xs font-bold text-slate-700 mb-1">
                   {lang === 'id' ? 'Nama Panggilan' : 'Display Name'}
                 </label>
                 <input
                   type="text"
+                  id="auth-name"
+                  autoComplete="nickname"
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
@@ -253,11 +258,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
             )}
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Email</label>
+              <label htmlFor="auth-email" className="block text-xs font-bold text-slate-700 mb-1">Email</label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="email"
+                  id="auth-email"
                   required
                   autoComplete="email"
                   value={email}
@@ -291,7 +297,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
             {mode !== 'reset' && (
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold text-slate-700">Password</label>
+                  <label htmlFor="auth-password" className="block text-xs font-bold text-slate-700">{lang === 'id' ? 'Kata sandi' : 'Password'}</label>
                   {mode === 'login' && (
                     <button
                       type="button"
@@ -306,6 +312,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                   <input
                     type={showPass ? 'text' : 'password'}
+                    id="auth-password"
                     required
                     minLength={6}
                     autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
@@ -319,6 +326,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPass((v) => !v)}
+                    aria-label={showPass ? (lang === 'id' ? 'Sembunyikan kata sandi' : 'Hide password') : (lang === 'id' ? 'Tampilkan kata sandi' : 'Show password')}
                     className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-900"
                   >
                     {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -329,11 +337,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
 
             {mode === 'register' && (
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {lang === 'id' ? 'Konfirmasi Password' : 'Confirm Password'}
+                <label htmlFor="auth-confirm" className="block text-xs font-bold text-slate-700 mb-1">
+                  {lang === 'id' ? 'Ulangi kata sandi' : 'Confirm Password'}
                 </label>
                 <input
                   type={showPass ? 'text' : 'password'}
+                  id="auth-confirm"
                   required
                   minLength={6}
                   autoComplete="new-password"
@@ -364,11 +373,11 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     : 'SIGN IN WITH EMAIL'
                   : mode === 'register'
                     ? lang === 'id'
-                      ? 'BUAT AKUN BARU'
-                      : 'CREATE ACCOUNT'
+                      ? 'Buat akun'
+                      : 'Create account'
                     : lang === 'id'
-                      ? 'KIRIM LINK RESET PASSWORD'
-                      : 'SEND PASSWORD RESET LINK'}
+                      ? 'Kirim tautan atur ulang'
+                      : 'Send reset link'}
               </span>
             </button>
             {mode === 'reset' && (
@@ -385,7 +394,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
           <div className="relative flex items-center">
             <div className="flex-grow border-t border-slate-300" />
             <span className="px-2.5 font-mono text-[10px] font-bold text-slate-500">
-              {lang === 'id' ? 'ATAU INSTAN' : 'OR INSTANT'}
+              {lang === 'id' ? 'atau gunakan Google' : 'or use Google'}
             </span>
             <div className="flex-grow border-t border-slate-300" />
           </div>
