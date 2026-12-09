@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -60,6 +60,36 @@
       "kind": "promo",
       "start": "2026-12-03",
       "end": "2026-12-09"
+    },
+    {
+      "title": "Artikel Promo: Belanja Hemat Kebutuhan Harian di Promo Murah Sejagat (8–15 Desember)",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/katalog-promo-murah-sejagat-alfamart/",
+      "kind": "promo",
+      "published": "2026-12-09",
+      "start": "2026-12-08",
+      "end": "2026-12-15"
+    },
+    {
+      "title": "Tropical 2 Liter Harga Berapa? Info Katalog, Promo & Tips Belanja",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/tropical-2-liter-harga/",
+      "kind": "news",
+      "published": "2026-12-09"
+    },
+    {
+      "title": "Susu Hebat Alfamart Desember 2026, Nikmati Diskon hingga Rp20.000!",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/susu-hebat-alfamart-desember-2026/",
+      "kind": "news",
+      "published": "2026-12-09"
+    },
+    {
+      "title": "Promo 12.12 Alfagift: Pilihan Diskon Terbesar Buat Nyetok Kebutuhan",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/promo-12-12-alfagift/",
+      "kind": "news",
+      "published": "2026-12-09"
     }
   ]
 }
