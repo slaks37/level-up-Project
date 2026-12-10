@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-09",
+  "date": "2026-12-10",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -10,56 +10,64 @@
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-11-26",
-      "end": "2026-12-09"
+      "start": "2026-12-10",
+      "end": "2026-12-23"
     },
     {
       "title": "Paling Murah",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-03",
-      "end": "2026-12-09"
+      "start": "2026-12-10",
+      "end": "2026-12-16"
     },
     {
       "title": "Hemat Minggu Ini",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-03",
-      "end": "2026-12-09"
+      "start": "2026-12-10",
+      "end": "2026-12-16"
     },
     {
       "title": "Tebus Heboh",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-11-26",
-      "end": "2026-12-09"
+      "start": "2026-12-10",
+      "end": "2026-12-23"
     },
     {
       "title": "Promosi Berhadiah",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-11-26",
-      "end": "2026-12-09"
+      "start": "2026-12-10",
+      "end": "2026-12-23"
+    },
+    {
+      "title": "Promo 4 Hari (Kamis, Jumat, Sabtu, Minggu)",
+      "source": "Indomaret",
+      "url": "https://www.indomaret.co.id/promosi/",
+      "kind": "promo",
+      "start": "2026-12-10",
+      "end": "2026-12-13"
     },
     {
       "title": "Promo Susu & Perlengkapan Balita",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-11-26",
-      "end": "2026-12-09"
+      "start": "2026-12-10",
+      "end": "2026-12-23"
     },
     {
       "title": "Harga Khusus Member",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-03",
-      "end": "2026-12-09"
+      "start": "2026-12-10",
+      "end": "2026-12-16"
     },
     {
       "title": "Artikel Promo: Belanja Hemat Kebutuhan Harian di Promo Murah Sejagat (8–15 Desember)",
