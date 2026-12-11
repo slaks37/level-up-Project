@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -68,6 +68,15 @@
       "kind": "promo",
       "start": "2026-12-10",
       "end": "2026-12-16"
+    },
+    {
+      "title": "Promo Muraah Bangett Alfamart 11–17 Desember 2026 di Alfagift",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/promo-muraah-bangett/",
+      "kind": "promo",
+      "published": "2026-12-11",
+      "start": "2026-12-11",
+      "end": "2026-12-17"
     },
     {
       "title": "Artikel Promo: Belanja Hemat Kebutuhan Harian di Promo Murah Sejagat (8–15 Desember)",
