@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-13",
+  "date": "2026-12-14",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -46,14 +46,6 @@
       "end": "2026-12-23"
     },
     {
-      "title": "Promo 4 Hari (Kamis, Jumat, Sabtu, Minggu)",
-      "source": "Indomaret",
-      "url": "https://www.indomaret.co.id/promosi/",
-      "kind": "promo",
-      "start": "2026-12-10",
-      "end": "2026-12-13"
-    },
-    {
       "title": "Promo Susu & Perlengkapan Balita",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
@@ -68,38 +60,6 @@
       "kind": "promo",
       "start": "2026-12-10",
       "end": "2026-12-16"
-    },
-    {
-      "title": "Promo Muraah Bangett Alfamart 11–17 Desember 2026 di Alfagift",
-      "source": "Alfagift",
-      "url": "https://blog.alfagift.id/promo-muraah-bangett/",
-      "kind": "promo",
-      "published": "2026-12-11",
-      "start": "2026-12-11",
-      "end": "2026-12-17"
-    },
-    {
-      "title": "Artikel Promo: Belanja Hemat Kebutuhan Harian di Promo Murah Sejagat (8–15 Desember)",
-      "source": "Alfagift",
-      "url": "https://blog.alfagift.id/katalog-promo-murah-sejagat-alfamart/",
-      "kind": "promo",
-      "published": "2026-12-09",
-      "start": "2026-12-08",
-      "end": "2026-12-15"
-    },
-    {
-      "title": "Tropical 2 Liter Harga Berapa? Info Katalog, Promo & Tips Belanja",
-      "source": "Alfagift",
-      "url": "https://blog.alfagift.id/tropical-2-liter-harga/",
-      "kind": "news",
-      "published": "2026-12-09"
-    },
-    {
-      "title": "Susu Hebat Alfamart Desember 2026, Nikmati Diskon hingga Rp20.000!",
-      "source": "Alfagift",
-      "url": "https://blog.alfagift.id/susu-hebat-alfamart-desember-2026/",
-      "kind": "news",
-      "published": "2026-12-09"
     }
   ]
 }
