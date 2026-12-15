@@ -624,8 +624,16 @@ export default function App() {
     (import.meta.env.VITE_AI_PROXY_URL || sharedAIConfig?.proxyConfigured)));
 
   const runTaskBreakdown = async (profile: PlayerProfile, silent = false) => {
-    if (!getActiveDreamStep(profile)) return;
+    const active = getActiveDreamStep(profile);
+    if (!active) return;
+    const track = active.dreamGoal;
+    if (track && silent) return;
+    const scopedSteps = getCurrentDreamSteps(profile).filter(s => s.dreamGoal === track);
     const applyLocalDigestBreakdown = () => {
+      if (track) {
+        notify(lang === 'id' ? 'Gunakan langkah yang tersedia di bawah setiap tahap.' : 'Use the actions under each stage.', 'info');
+        return;
+      }
       const latest = playerRef.current ?? profile;
       const digested = createDefaultDreamSteps(
         latest.goal,
@@ -694,14 +702,14 @@ export default function App() {
     setIsGeneratingRoadmap(true);
 
     try {
-      const breakdowns = await splitRoadmapTasks(profile.goal, profile.dreamSteps, lang, aiConfig);
+      const breakdowns = await splitRoadmapTasks(track || profile.goal, scopedSteps, lang, aiConfig);
       const latest = playerRef.current;
       if (breakdownRequest.current !== request || latest?.goal !== profile.goal || cloudUserRef.current?.uid !== uid) return;
       const byId = new Map(breakdowns.map(({ id, actions }) => [id, actions]));
       let changed = false;
       const dreamSteps = latest.dreamSteps.map((step) => {
         const actions = byId.get(step.id);
-        if (!actions || step.archived || step.completed || !profile.dreamSteps.some((original) => original.id === step.id && original.title === step.title)) return step;
+        if (!actions || step.archived || step.completed || !scopedSteps.some((original) => original.id === step.id && original.title === step.title)) return step;
         const oldActions = getRoadmapActions(step, lang).map((action) => action.slice(0, 140));
         const existingActionTitles = new Set([...oldActions, ...getRoadmapActions(step, lang === 'id' ? 'en' : 'id').map((action) => action.slice(0, 140))]);
         const assigned = latest.quests.filter((quest) => quest.dreamStepId === step.id && existingActionTitles.has(quest.title)).map((quest) => quest.title);
@@ -2012,15 +2020,15 @@ export default function App() {
             <div
               className={`${
                 mobileTab === 'status' ? 'grid' : 'hidden'
-              } grid-cols-1 lg:grid-cols-12 gap-5`}
+              } grid-cols-1 lg:grid-cols-[1.24fr_1fr] gap-5`}
             >
-              <div className="lg:col-span-4">
+              <div className="min-w-0 lg:row-span-2">
                 <StatusPanel player={player} lang={lang} coinConfig={coinConfig} />
               </div>
-              <div className="lg:col-span-4">
+              <div className="min-w-0">
                 <NutritionPanel lang={lang} evidence={evidence} onOpen={openCheckIn} />
               </div>
-              <div className="lg:col-span-4">
+              <div className="min-w-0">
                 <BodyConditionPanel key={avatarOwner} owner={avatarOwner} evidence={evidence} phase={phase}
                   lang={lang} coreCharge={player.coreCharge} onOpen={openCheckIn} onBonus={handleExtractCoreOverdrive} />
               </div>
@@ -2073,6 +2081,14 @@ export default function App() {
                   isGeneratingRoadmap={isGeneratingRoadmap}
                   focusNote={focus?.note ?? ''}
                   canBreakDown={Boolean(getActiveDreamStep(player))}
+                  onFocusDream={goal => {
+                    breakdownRequest.current++;
+                    setIsGeneratingRoadmap(false);
+                    commitPlayerChange({ ...player, dreamSteps: [
+                      ...player.dreamSteps.filter(s => s.dreamGoal === goal && !s.archived),
+                      ...player.dreamSteps.filter(s => s.dreamGoal !== goal || s.archived),
+                    ] });
+                  }}
                   onGenerateRoadmap={() => void runTaskBreakdown(player)}
                   onEditDream={() => setModal({ type: 'editDream' })}
                   onAddStep={() => setModal({ type: 'addStep' })}
@@ -2099,7 +2115,7 @@ export default function App() {
               </div>
 
               <div
-                className={`lg:col-span-12 ${
+                className={`min-w-0 lg:col-span-8 ${
                   mobileTab === 'tasks' ? 'block' : 'hidden'
                 }`}
               >
@@ -2130,6 +2146,12 @@ export default function App() {
                 />
               </div>
 
+              <div className={`min-w-0 lg:col-span-4 ${mobileTab === 'tasks' ? 'block' : 'hidden'}`}>
+                <CareerCoach key={journal.key} player={player} lang={lang} records={journal.records}
+                    events={calendarEvents} calendarSource={accountAgenda?.source ?? 'none'}
+                    onEdit={() => setModal({ type: 'coachSetup', section: 'career' })} onAdd={addMicroTask} onCalendarSynced={updateAgenda} />
+              </div>
+
               <div
                 className={`lg:col-span-12 ${
                   mobileTab === 'skills' ? 'block' : 'hidden'
@@ -2141,12 +2163,6 @@ export default function App() {
                   onOpenAddSkill={() => setModal({ type: 'addSkill' })}
                 />
               </div>
-            </div>
-
-            <div className={`grid gap-4 lg:grid-cols-2 ${mobileTab !== 'tasks' ? 'hidden' : ''}`}>
-              <CareerCoach key={journal.key} player={player} lang={lang} records={journal.records}
-                events={calendarEvents} calendarSource={accountAgenda?.source ?? 'none'}
-                onEdit={() => setModal({ type: 'coachSetup', section: 'career' })} onAdd={addMicroTask} onCalendarSynced={updateAgenda} />
             </div>
 
             {/* ROW 3: REWARD EXCHANGE + GROWTH NEWS */}
@@ -2277,13 +2293,21 @@ export default function App() {
           onSave={(goal, targetLevel, dailyBudget) => {
             const dailyBreakdown = computeDailyDurationBreakdown(dailyBudget, player.bio);
             const changed = goal !== player.goal;
+            const fresh = changed ? createDefaultDreamSteps(goal, player.profession, targetLevel, dailyBreakdown, lang) : [];
+            const retained = new Set(fresh.map(s => s.dreamGoal).filter(Boolean));
+            const kept = player.dreamSteps.filter(s => !s.archived && s.dreamGoal && retained.has(s.dreamGoal));
+            const previousSteps = new Set(getCurrentDreamSteps(player).filter(s => !kept.includes(s)).map(s => s.id));
             const dreamSteps = changed ? [
-              ...createDefaultDreamSteps(goal, player.profession, targetLevel, dailyBreakdown, lang)
-                .map((step) => ({ ...step, id: 'goal-' + crypto.randomUUID() })),
-              ...player.dreamSteps.filter((step) => step.completed || step.completedMinutes || step.completedActions?.length)
-                .slice(0, 45).map((step) => ({ ...step, archived: true })),
+              ...kept,
+              ...fresh.filter(s => !kept.some(k => k.dreamGoal === s.dreamGoal))
+                .map(step => ({ ...step, id: 'goal-' + crypto.randomUUID() })),
+              ...player.dreamSteps.filter(s => !kept.includes(s) && (s.completed || s.rewarded || s.completedMinutes || s.completedActions?.length || s.evidenceStatus))
+                .map(s => ({ ...s, archived: true })),
             ] : player.dreamSteps;
-            const previousSteps = new Set(getCurrentDreamSteps(player).map((step) => step.id));
+            if (dreamSteps.length > 50) {
+              notify(lang === 'id' ? 'Riwayat tetap disimpan. Kurangi jumlah impian agar total tahap maksimal 50.' : 'History retained. Reduce goals to stay within 50 stages.', 'info');
+              return;
+            }
             const quests = changed ? player.quests.filter((quest) => quest.completed || !quest.dreamStepId ||
               !previousSteps.has(quest.dreamStepId) || !/^(daily-plan-|ai_q_|ds_study_|ds_work_)/.test(quest.id)) : player.quests;
             const next = { ...player, goal, targetLevel, dailyBreakdown, dreamSteps, quests, boss: {
@@ -2309,12 +2333,17 @@ export default function App() {
           player={player}
           lang={lang}
           onAdd={(title, skillName, targetMinutes, targetLevel) => {
+            if (player.dreamSteps.length >= 50) {
+              notify(lang === 'id' ? 'Peta sudah memuat 50 tahap.' : 'This map already contains 50 stages.', 'info');
+              return;
+            }
             const idx = player.dreamSteps.length + 1;
             commitPlayerChange({
               ...player,
               dreamSteps: [
                 ...player.dreamSteps,
                 {
+                  dreamGoal: getActiveDreamStep(player)?.dreamGoal ?? getCurrentDreamSteps(player)[0]?.dreamGoal,
                   id: `ds_custom_${Date.now()}`,
                   phase: lang === 'id' ? `Tahap ${idx}: Kustom` : `Phase ${idx}: Custom`,
                   title,

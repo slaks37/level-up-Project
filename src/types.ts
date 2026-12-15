@@ -101,6 +101,7 @@ export interface Quest {
 }
 
 export interface DreamStep {
+  dreamGoal?: string;
   id: string;
   archived?: boolean;
   pathwayId?: PathwayId;

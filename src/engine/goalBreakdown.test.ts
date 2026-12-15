@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeGoalText, buildDigestedDreamSteps } from './goalBreakdown';
+import { analyzeGoalText, buildDigestedDreamSteps, separateLegacySteps } from './goalBreakdown';
 import { createDefaultDreamSteps } from './science';
 
 const SAMPLE_BREAKDOWN = { total: 150, study: 45, work: 70, fitness: 35 };
 
 describe('goalBreakdown — automatic goal digestion and roadmap generation', () => {
-  it('digests a compound Indonesian goal with business + health metrics and timeframe into tailored 5 steps with actions', () => {
+  it('digests a compound Indonesian goal with business + health metrics and timeframe into five steps per dream with actions', () => {
     const goal = 'Buka kedai kopi rumahan omzet 15 juta/bulan dan turun berat badan 5 kg dalam 3 bulan';
     const analysis = analyzeGoalText(goal, 'Pemilik UMKM', 'id');
 
@@ -17,12 +17,12 @@ describe('goalBreakdown — automatic goal digestion and roadmap generation', ()
     expect(analysis.timeframe).toMatch(/dalam 3 bulan/i);
 
     const steps = buildDigestedDreamSteps(goal, 'Pemilik UMKM', 15, SAMPLE_BREAKDOWN, 'id');
-    expect(steps).toHaveLength(5);
+    expect(steps).toHaveLength(10);
     expect(steps[0].dimension).toBe('BUSINESS');
-    expect(steps[1].dimension).toBe('HEALTH');
+    expect(steps[5].dimension).toBe('HEALTH');
     expect(steps.every((s) => Array.isArray(s.actions) && s.actions.length >= 3)).toBe(true);
     expect(steps[0].title.toLowerCase()).toContain('kedai kopi');
-    expect(steps[1].title.toLowerCase()).toContain('berat badan');
+    expect(steps[5].title.toLowerCase()).toContain('berat badan');
   });
 
   it('digests financial and debt-free goals with Rp metrics into financial milestones', () => {
@@ -34,7 +34,7 @@ describe('goalBreakdown — automatic goal digestion and roadmap generation', ()
     expect(analysis.timeframe).toMatch(/6 bulan/i);
 
     const steps = createDefaultDreamSteps(goal, 'Karyawan', 15, SAMPLE_BREAKDOWN, 'id');
-    expect(steps).toHaveLength(5);
+    expect(steps).toHaveLength(10);
     expect(steps[0].dimension).toBe('FINANCIAL');
     expect(steps[0].actions && steps[0].actions.length >= 3).toBe(true);
   });
@@ -50,7 +50,7 @@ describe('goalBreakdown — automatic goal digestion and roadmap generation', ()
     expect(analysis.metrics.some((m) => /100 km/i.test(m))).toBe(true);
 
     const steps = buildDigestedDreamSteps(goal, 'Manager', 20, SAMPLE_BREAKDOWN, 'id');
-    expect(steps).toHaveLength(5);
+    expect(steps).toHaveLength(15);
     expect(steps.map((s) => s.dimension)).toContain('PURPOSE');
     expect(steps.map((s) => s.dimension)).toContain('IMPACT');
     expect(steps.map((s) => s.dimension)).toContain('HEALTH');
@@ -66,8 +66,37 @@ describe('goalBreakdown — automatic goal digestion and roadmap generation', ()
     expect(analysis.timeframe).toMatch(/within 6 months/i);
 
     const steps = buildDigestedDreamSteps(goal, 'Product Manager', 15, SAMPLE_BREAKDOWN, 'en');
-    expect(steps).toHaveLength(5);
+    expect(steps).toHaveLength(10);
     expect(steps[0].phase).toMatch(/^Phase 1:/);
     expect(steps[0].actions && steps[0].actions.length >= 3).toBe(true);
   });
+});
+
+const compound = 'Punya Bisnis dengan Net Income 3M per bulan + 20% kenaikan per tahunnya dan badan yang kekar, serta anak 4';
+it('preserves growth as a business metric and gives each dream its own actions', () => {
+  const parts = analyzeGoalText(compound).subGoals;
+  expect(parts.map(p => p.domain)).toEqual(['business', 'health', 'relational']);
+  expect(parts[0].metrics).toEqual(['3M','20%']);
+  const steps = createDefaultDreamSteps(compound,'Manager',15,SAMPLE_BREAKDOWN,'id');
+  expect(new Set(steps.map(s => s.id)).size).toBe(15);
+  expect(steps[0].actions?.[0]).toContain('laba bersih');
+  expect(steps[4].actions?.[0]).toContain('20%');
+  expect(steps[5].actions?.[0]).toContain('latihan');
+  expect(steps[10].actions?.[0]).toContain('orang tua');
+  expect(JSON.stringify(steps.slice(5))).not.toContain('3M');
+});
+it('handles separate lines, duplicates and more than four goals', () => {
+  expect(analyzeGoalText('1. Beli mobil\n2. Belajar piano\n3. Beli rumah\n4. Berlari\n5. Menikah\nMenikah').subGoals).toHaveLength(5);
+});
+it('preserves progress, linked actions, IDs and archived history when separating old goals', () => {
+  const original = createDefaultDreamSteps('Punya bisnis','Manager',15,SAMPLE_BREAKDOWN,'id');
+  original[0].completedMinutes=75;
+  original[0].rewarded=true;
+  original[4].archived=true;
+  const upgrade=(steps:typeof original)=>separateLegacySteps(steps,compound,'Manager',15,SAMPLE_BREAKDOWN,'id',new Set(['ds_2']));
+  const next=upgrade(original);
+  expect(next.find(s=>s.id==='ds_1')).toMatchObject(original[0]);
+  expect(next.find(s=>s.id==='ds_2')).toMatchObject(original[1]);
+  expect(next.find(s=>s.archived)).toEqual(original[4]);
+  expect(upgrade(next)).toEqual(next);
 });

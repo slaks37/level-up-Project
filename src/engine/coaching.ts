@@ -184,7 +184,7 @@ export function parseDailyTargetLine(
 
   const activeStep = getActiveDreamStep(player);
   const dreamKeywords = extractKeywords(
-    [player.goal, activeStep?.title || '', activeStep?.skillName || ''].join(' ')
+    [activeStep?.dreamGoal || player.goal, activeStep?.title || '', activeStep?.skillName || ''].join(' ')
   );
   const lower = cleaned.toLowerCase();
   const matchesDreamKeyword =

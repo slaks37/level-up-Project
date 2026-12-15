@@ -1,5 +1,5 @@
 import { getActiveDreamStep } from './coaching';
-import { buildDigestedDreamSteps } from './goalBreakdown';
+import { buildDigestedDreamSteps, separateLegacySteps } from './goalBreakdown';
 import type {
   Biometrics,
   CoinEconomyConfig,
@@ -286,13 +286,14 @@ export function applyQuestCompletion(
   // Sync progress into linked Dream Step (or first active step if study/career)
   let autoCompletedStepTitle: string | null = null;
   let milestoneNewlyRewarded = false;
-  const targetStepId = quest.dreamStepId === undefined && quest.category !== 'FITNESS'
+  const targetStepId = quest.dreamStepId === undefined && quest.category !== 'FITNESS' && !getActiveDreamStep(player)?.dreamGoal
     ? getActiveDreamStep(player)?.id : quest.dreamStepId;
 
   const nextDreamSteps = player.dreamSteps.map((step) => {
     if (step.id !== targetStepId || step.completed || step.archived) return step;
     const nextMins = step.completedMinutes + result.loggedMinutes;
-    const reached = nextMins >= step.targetMinutes;
+    // Time is effort, not proof of a real-world outcome. Confirm each track milestone explicitly.
+    const reached = !step.dreamGoal && nextMins >= step.targetMinutes;
     if (reached) {
       autoCompletedStepTitle = step.title;
       if (!step.rewarded) milestoneNewlyRewarded = true;
@@ -616,14 +617,15 @@ export function normalizePlayerProfile(raw: Partial<PlayerProfile>, lang: Langua
   const gender: Gender = raw.gender === 'female' ? 'female' : 'male';
   const bio = raw.bio ?? calculateBiometrics(age, height, weight, gender, lang);
   const dailyBreakdown = raw.dailyBreakdown ?? computeDailyDurationBreakdown(150, bio);
-  const goal = raw.goal || (lang === 'id' ? 'Mencapai Karier & Fisik Ideal' : 'Reach Career & Fitness Peak');
+  const goal = raw.goal || (lang === 'id' ? 'Mengembangkan potensi diri' : 'Develop my potential');
   const profession = raw.profession || 'Entrepreneur';
   const targetLevel = Number(raw.targetLevel) || 15;
   const city = raw.city || 'Surabaya';
   const rewardInterest = typeof raw.rewardInterest === 'string' ? raw.rewardInterest : '';
   const dreamSteps =
     Array.isArray(raw.dreamSteps) && raw.dreamSteps.length > 0
-      ? raw.dreamSteps
+      ? separateLegacySteps(raw.dreamSteps, goal, profession, targetLevel, dailyBreakdown, lang,
+          new Set((raw.quests || []).map(q => q.dreamStepId || '')))
       : createDefaultDreamSteps(goal, profession, targetLevel, dailyBreakdown, lang);
 
   const hasV4Fields =

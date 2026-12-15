@@ -37,6 +37,7 @@ export const GoalBreakdownPreview: React.FC<GoalBreakdownPreviewProps> = ({
     [trimmed, profession, targetLevel, dailyBreakdown, lang]
   );
 
+  if (analysis.subGoals.length > 10) return <p role="alert">{id ? 'Pilih maksimal 10 impian untuk peta ini.' : 'Choose up to 10 dreams for this map.'}</p>;
   if (trimmed.length < 4) {
     return (
       <div className="mt-2 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
@@ -54,7 +55,7 @@ export const GoalBreakdownPreview: React.FC<GoalBreakdownPreviewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1.5 font-hud font-bold text-sky-950">
           <Sparkles className="size-3.5 text-orange-500" />
-          {id ? 'Pencernaan & Breakdown Tujuan Otomatis' : 'Automatic Goal Digestion & Breakdown'}
+          {id ? 'Rencana per impian' : 'Automatic Goal Digestion & Breakdown'}
         </span>
         <span className="rounded bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-sky-900 border border-sky-200">
           {previewSteps.length} {id ? 'Tahap Siap' : 'Milestones Ready'}
@@ -95,7 +96,7 @@ export const GoalBreakdownPreview: React.FC<GoalBreakdownPreviewProps> = ({
       {analysis.subGoals.length > 1 && (
         <div className="rounded border border-sky-200 bg-white p-2 space-y-1">
           <p className="font-mono text-[10px] font-bold text-slate-600 uppercase">
-            {id ? 'Sub-tujuan yang dicerna dari tulisanmu:' : 'Sub-goals digested from your input:'}
+            {id ? 'Impian yang terdeteksi · pisahkan dengan baris baru jika perlu' : 'Sub-goals digested from your input:'}
           </p>
           <ul className="space-y-1">
             {analysis.subGoals.map((sg, idx) => (
@@ -113,7 +114,7 @@ export const GoalBreakdownPreview: React.FC<GoalBreakdownPreviewProps> = ({
       {/* Breakdown preview list */}
       <div className="rounded border border-sky-200 bg-white p-2.5 space-y-2">
         <p className="font-mono text-[10px] font-bold text-slate-600 uppercase">
-          {id ? 'Pratinjau 5 Tahap Peta Impian:' : '5-Milestone Roadmap Preview:'}
+          {id ? 'Pratinjau Peta Impian' : 'Dream Map Preview'}
         </p>
         <ol className="space-y-1.5">
           {(compact ? previewSteps.slice(0, 3) : previewSteps).map((step, idx) => (

@@ -1,6 +1,6 @@
 import type { CalendarEvent } from '../services/googleCalendar';
 import type { Language, PlayerProfile } from '../types';
-import { getActiveDreamStep } from './coaching';
+import { getActiveDreamStep, getNextRoadmapAction } from './coaching';
 import type { DailyEvidence, DayPhase } from './journal';
 
 type Text = Record<Language, string>;
@@ -121,10 +121,14 @@ export function createDailyReflection({ owner, player, evidence, events, dateKey
   const achievement = shortLine(evidence.completed[0]);
   const plan = shortLine(evidence.plan);
   const step = getActiveDreamStep(player);
+  const action = step && getNextRoadmapAction(step, lang);
   const nextFocus = shortLine(player.career?.projectStatus === 'blocked' && player.career.project
     ? player.career.project : step && step.completedMinutes > 0 ? step.title : player.goal);
   let context = '';
-  if (achievement) context = id ? `Kamu sudah mencatat “${achievement}”. Hargai usaha yang membawamu sampai ke sana.` :
+  if (step?.dreamGoal) context = id ? `Fokus hari ini adalah “${step.dreamGoal}”. ${action || step.title}` :
+    `Today's focus is “${step.dreamGoal}”. ${action || step.title}`;
+  else if (!step && player.dreamSteps.some(s => s.dreamGoal && !s.archived)) context = id ? 'Semua tahap sudah ditandai selesai. Bandingkan hasil nyatamu dengan setiap impian.' : 'All stages are checked off. Compare your actual results with each goal.';
+  else if (achievement) context = id ? `Kamu sudah mencatat “${achievement}”. Hargai usaha yang membawamu sampai ke sana.` :
     `You recorded “${achievement}.” Take a moment to appreciate the effort that got you there.`;
   else if (plan) context = id ? `Untuk rencana “${plan}”, pilih bagian yang sanggup kamu jalani hari ini.` :
     `For your plan “${plan},” choose the part you have room for today.`;
@@ -146,7 +150,8 @@ export function createDailyReflection({ owner, player, evidence, events, dateKey
   const opening = /^(Tuhan|God)\b/.test(message) ? message : message[0].toLowerCase() + message.slice(1);
   return {
     message: [name ? `${name}, ${opening}` : message, personal, condition, context].filter(Boolean).join(' '),
-    question,
+    question: player.dreamSteps.some(s => !s.archived && s.dreamGoal)
+      ? (id ? 'Apa bukti kemajuan yang bisa kamu catat hari ini?' : 'What evidence of progress can you record today?') : question,
     prayer: `${startPrayer} ${closingPrayer}`,
   };
 }

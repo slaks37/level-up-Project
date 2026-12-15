@@ -25,7 +25,7 @@ const morning = new Date(`${today}T10:00:00+07:00`);
 const afternoon = new Date(`${today}T14:00:00+07:00`);
 const evening = new Date(`${today}T19:00:00+07:00`);
 const tomorrow = new Date('2026-12-05T10:00:00+07:00');
-const goal = 'Uji portofolio desain untuk komunitas';
+const goal = 'Punya Bisnis dengan Net Income 3M per bulan + 20% kenaikan per tahunnya dan badan yang kekar, serta anak 4';
 const meeting = 'Review Sprint Komunitas UAT';
 const manual = 'Sudah rangkum keputusan bersama tim UAT';
 const planned = 'Siapkan proposal minggu depan UAT';
@@ -287,13 +287,18 @@ try {
   await page.waitForSelector('[data-avatar-stage="0"] canvas[style*="opacity: 1"]')
   await page.waitForTimeout(3100)
   await shot('start')
+  await rules.withSecurityRulesDisabled(async ctx=>ctx.firestore().doc(profilePath).update({level:1,exp:99,maxExp:100}))
+  await page.reload({waitUntil:'domcontentloaded'})
+  await page.getByText('99 / 100 EXP').first().waitFor({timeout:9500})
   console.log('before', await page.locator('.player-overview').innerText())
   await page.locator('.today-board li button:enabled').filter({hasText:'Belajar'}).first().click()
   await button(page.getByRole('dialog'),'Simpan progres').click()
   await page.waitForTimeout(1300)
   console.log('after',await page.locator('.player-overview').innerText())
   const saved=await document(profilePath)
-  assert(saved.exp>10 || saved.level>1)
+  assert.equal(saved.level,2)
+  await page.waitForSelector('[data-avatar-stage="1"] canvas[style*="opacity: 1"]',{timeout:9000})
+  await shot('earned')
   console.log('task saved',saved.exp,saved.level)
   for(const [level,index] of [[2,1],[5,2],[12,3],[20,4]]){
     await rules.withSecurityRulesDisabled(async ctx=>ctx.firestore().doc(profilePath).update({level,exp:42,maxExp:150}))
@@ -312,6 +317,16 @@ try {
   await shot('tasks')
   await navigation(page,'Impian').click()
   await shot('dream')
+  assert.equal(await page.locator('.dream-choice').count(),3)
+  await page.locator('.dream-choice').filter({hasText:'badan yang kekar'}).click()
+  await until(async()=> (await document(profilePath)).dreamSteps[0].dreamGoal==='badan yang kekar','focus missing')
+  await page.reload({waitUntil:'domcontentloaded'})
+  await navigation(page,'Hari Ini').click()
+  await page.locator('.player-reflection').getByText(/Catat latihan terakhir/).first().waitFor({timeout:10000})
+  await shot('focus')
+  await navigation(page,'Impian').click()
+  await page.locator('.dream-choice').filter({hasText:'anak 4'}).click()
+  await shot('family')
   await navigation(page,'Gym').click()
   await shot('gym')
   assert.deepEqual(jsErrors,[])

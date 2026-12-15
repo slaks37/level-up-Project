@@ -69,7 +69,7 @@ const DOMAIN_RULES: readonly DomainRule[] = [
     labelId: 'Kesehatan & Fisik',
     labelEn: 'Health & Physical',
     regex:
-      /\b(sehat|kesehatan|fisik|berat badan|diet|turun\s+\d+|naik\s+\d+\s*kg|\d+\s*kg\b|kurus|langsing|otot|muscle|bulking|cutting|gym|workout|olahraga|lari|jogging|marathon|5k|10k|sepeda|gowes|cycling|ride to thrive|rtt|renang|tidur|stamina|bugar|kebugaran|fitness|push[\s-]?up|pull[\s-]?up|plank|yoga|pilates|kalori|protein|hidrasi|\d+\s*km\b)\b/i,
+      /\b(kekar|berotot|muscular|sehat|kesehatan|fisik|berat badan|diet|turun\s+\d+|naik\s+\d+\s*kg|\d+\s*kg\b|kurus|langsing|otot|muscle|bulking|cutting|gym|workout|olahraga|lari|jogging|marathon|5k|10k|sepeda|gowes|cycling|ride to thrive|rtt|renang|tidur|stamina|bugar|kebugaran|fitness|push[\s-]?up|pull[\s-]?up|plank|yoga|pilates|kalori|protein|hidrasi|\d+\s*km\b)\b/i,
     skillsId: ['Konsistensi Latihan Fisik', 'Nutrisi & Pemulihan Tidur', 'Daya Tahan & Progresi Beban'],
     skillsEn: ['Consistent Physical Training', 'Nutrition & Sleep Recovery', 'Endurance & Progressive Overload'],
   },
@@ -126,6 +126,7 @@ const DOMAIN_RULES: readonly DomainRule[] = [
 ];
 
 const METRIC_PATTERNS: readonly RegExp[] = [
+  /\b(?:anak\s+\d+|\d+\s+anak)\b/gi,
   /(?:rp\.?\s*\d[\d.,]*\s*(?:juta|jt|miliar|m|ribu|rb)?)/gi,
   /(?:\$\s*\d[\d.,]*\s*[kKmMbB]?)/gi,
   /(?:\d+(?:[.,]\d+)?\s*(?:juta|jt|miliar|ribu|kg|gram|gr|km|meter|m\b|jam|menit|mnt|%|persen|klien|pelanggan|customer|order|transaksi|buku|halaman|video|konten|artikel|subscriber|followers|sesi|kali|x\/minggu|x\s+seminggu|x\/hari|x\s+sehari))/gi,
@@ -198,9 +199,10 @@ function detectDomainForClause(text: string, profession = ''): DomainRule {
 
 function splitCompoundGoal(cleanedGoal: string): string[] {
   const rawParts = cleanedGoal
-    .split(/\n+|;+|\s+\+\s+|\s+&\s+|\s+(?:sambil|serta|sekaligus|kemudian|lalu)\s+|\s*,\s*(?:dan|lalu|kemudian|serta|sambil|and|then|while|plus)\s+|\s+(?:dan|and|while|plus)\s+(?=(?:ingin|mau|bisa|punya|buka|bangun|buat|naik|turun|lancar|kuasai|belajar|lunas|beli|menulis|nulis|kurangi|perbaiki|ikut|mulai|raih|capai|jadi|menjadi|konsisten|fokus|jaga|lulus|dapat|dapatkan|berhenti|hilangkan|rawat|kembangkan|tingkatkan|siapkan|selesaikan|terbitkan|luncurkan|kumpulkan|nabung|menabung|investasi|olahraga|lari|sepeda|gowes|tidur|baca|tulis|doa|ibadah|build|launch|start|grow|lose|gain|learn|get|become|write|save|pay|reduce|improve|join|run|finish|complete|pass|achieve|reach|master|earn|ship|publish|create|stop|quit|fix|heal|maintain|keep|scale|sell)\b)/i)
+    .replace(/(?:^|\n)\s*(?:[-•]|\d+[.)])\s+/g, '\n')
+    .split(/\n+|[.]\s+|,\s*(?=(?:punya|badan|tubuh|anak|beli|belajar|menjadi|menikah|bangun|ingin|mau)\b)|;+|\s*\+\s*(?!\s*\d+(?:[.,]\d+)?\s*(?:%|persen))|\s+&\s+|\s+(?:sambil|serta|sekaligus|kemudian|lalu)\s+|\s*,\s*(?:dan|lalu|kemudian|serta|sambil|and|then|while|plus)\s+|\s+(?:dan|and|while|plus)\s+(?=(?:badan|tubuh|anak|keluarga|rumah|mobil|bisnis|menikah|memiliki|ingin|mau|bisa|punya|buka|bangun|buat|naik|turun|lancar|kuasai|belajar|lunas|beli|menulis|nulis|kurangi|perbaiki|ikut|mulai|raih|capai|jadi|menjadi|konsisten|fokus|jaga|lulus|dapat|dapatkan|berhenti|hilangkan|rawat|kembangkan|tingkatkan|siapkan|selesaikan|terbitkan|luncurkan|kumpulkan|nabung|menabung|investasi|olahraga|lari|sepeda|gowes|tidur|baca|tulis|doa|ibadah|build|launch|start|grow|lose|gain|learn|get|become|write|save|pay|reduce|improve|join|run|finish|complete|pass|achieve|reach|master|earn|ship|publish|create|stop|quit|fix|heal|maintain|keep|scale|sell)\b)/i)
     .map((part) => part.replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, '').trim())
-    .filter((part) => part.length >= 4);
+    .filter((part) => part.length >= 2);
 
   const unique: string[] = [];
   for (const part of rawParts) {
@@ -209,7 +211,7 @@ function splitCompoundGoal(cleanedGoal: string): string[] {
       unique.push(part);
     }
   }
-  return unique.length > 0 ? unique.slice(0, 4) : [cleanedGoal];
+  return unique.length > 0 ? unique : [cleanedGoal];
 }
 
 function shortSubject(text: string, maxLen = 64): string {
@@ -235,7 +237,7 @@ export function analyzeGoalText(goal: string, profession = '', lang: Language = 
     };
   }
 
-  const clauses = splitCompoundGoal(cleanedGoal);
+  const clauses = splitCompoundGoal(goal.trim());
   const overallMetrics = extractMetrics(cleanedGoal);
   const overallTimeframe = extractTimeframe(cleanedGoal);
 
@@ -270,7 +272,7 @@ export function analyzeGoalText(goal: string, profession = '', lang: Language = 
     summaryParts.push(
       subGoals.length > 1
         ? `Terdeteksi ${subGoals.length} fokus tujuan (${domainLabels})`
-        : `Fokus utama dicerna di bidang ${domainLabels}`
+        : `Bidang impianmu · ${domainLabels}`
     );
     if (overallMetrics.length > 0) summaryParts.push(`target terukur: ${overallMetrics.slice(0, 2).join(', ')}`);
     if (overallTimeframe) summaryParts.push(`tenggat: ${overallTimeframe}`);
@@ -1074,62 +1076,11 @@ export function buildDigestedDreamSteps(
   const primarySub = analysis.subGoals[0];
   const fallbackSubject = shortSubject(analysis.cleanedGoal || (lang === 'id' ? 'Tujuan utamamu' : 'Your main goal'));
 
-  // If the user wrote 2+ distinct sub-goals (e.g. "Buka kedai kopi dan turun berat badan 5 kg"),
-  // weave EVERY sub-goal cleanly across the 5 milestones so nothing they wrote gets ignored!
-  if (analysis.subGoals.length >= 2) {
-    const subA = analysis.subGoals[0];
-    const subB = analysis.subGoals[1];
-    const subC = analysis.subGoals[2];
-
-    const bpA = getDomainBlueprints(subA.domain);
-    const bpB = getDomainBlueprints(subB.domain);
-    const bpC = subC ? getDomainBlueprints(subC.domain) : null;
-
-    const specs: Array<{ sub: DigestedSubGoal; bp: DomainStageBlueprint }> = [
-      { sub: subA, bp: bpA[0] },
-      { sub: subB, bp: bpB[0] },
-      subC && bpC
-        ? { sub: subC, bp: bpC[1] }
-        : { sub: subA, bp: bpA[2] },
-      { sub: subB, bp: bpB[2] },
-      { sub: subA, bp: bpA[4] },
-    ];
-
-    return specs.map(({ sub, bp }, index) => {
-      const subj = shortSubject(sub.text);
-      const metric = sub.metrics[0] || analysis.metrics[0] || '';
-      const tf = sub.timeframe || analysis.timeframe || '';
-      const phaseNum = index + 1;
-      const stagePrefix = lang === 'id' ? `Tahap ${phaseNum}` : `Phase ${phaseNum}`;
-      const rawPhaseName = (lang === 'id' ? bp.phaseId : bp.phaseEn).replace(/^(?:Tahap|Phase)\s*\d+:\s*/i, '');
-      const title =
-        index === 4
-          ? lang === 'id'
-            ? `Integrasikan semua target & wujudkan "${shortSubject(analysis.cleanedGoal, 70)}"${tf ? ` (${tf})` : ''}`
-            : `Integrate all tracks & achieve "${shortSubject(analysis.cleanedGoal, 70)}"${tf ? ` (${tf})` : ''}`
-          : lang === 'id'
-            ? bp.titleId(subj, metric, tf)
-            : bp.titleEn(subj, metric, tf);
-      const actions = (lang === 'id' ? bp.actionsId(subj, metric, tf) : bp.actionsEn(subj, metric, tf)).map((a) =>
-        a.slice(0, 140)
-      );
-
-      return {
-        id: `ds_${phaseNum}`,
-        phase: `${stagePrefix}: ${rawPhaseName}`,
-        dimension: sub.dimension,
-        title: title.slice(0, 160),
-        coachTip: lang === 'id' ? bp.tipId(subj, breakdown, tf) : bp.tipEn(subj, breakdown, tf),
-        actions,
-        targetLevel: levels[index],
-        studyMinutes: breakdown.study,
-        workMinutes: breakdown.work,
-        targetMinutes: (breakdown.study + breakdown.work) * multipliers[index],
-        completedMinutes: 0,
-        skillName: lang === 'id' ? bp.skillId : bp.skillEn,
-        completed: false,
-      };
-    });
+  if (analysis.subGoals.length > 1) {
+    return analysis.subGoals.flatMap((sub, index) =>
+      buildDigestedDreamSteps(sub.text, profession, targetLevel, breakdown, lang)
+        .map(step => ({ ...step, dreamGoal: sub.text, id: 'track_' + index + '_' + step.id }))
+    );
   }
 
   // Single focused goal: build a deeply specific 5-stage decomposition for its exact domain
@@ -1146,12 +1097,17 @@ export function buildDigestedDreamSteps(
     const actions = (lang === 'id' ? bp.actionsId(subj, metric, tf) : bp.actionsEn(subj, metric, tf)).map((a) =>
       a.slice(0, 140)
     );
+    const plan = lang === 'id' && primarySub ? goalPrompts(primarySub) : undefined;
+    const focus = plan?.[index];
+    if (focus) {
+      actions.splice(0, actions.length, ...focus.slice(1));
+    }
     return {
       id: `ds_${phaseNum}`,
-      phase: lang === 'id' ? bp.phaseId : bp.phaseEn,
+      phase: focus ? `Tahap ${phaseNum} · ${focus[0]}` : lang === 'id' ? bp.phaseId : bp.phaseEn,
       dimension,
-      title: title.slice(0, 160),
-      coachTip: lang === 'id' ? bp.tipId(subj, breakdown, tf) : bp.tipEn(subj, breakdown, tf),
+      title: focus ? focus[1] : title.slice(0, 160),
+      coachTip: focus ? focus[3] : lang === 'id' ? bp.tipId(subj, breakdown, tf) : bp.tipEn(subj, breakdown, tf),
       actions,
       targetLevel: levels[index],
       studyMinutes: breakdown.study,
@@ -1162,4 +1118,57 @@ export function buildDigestedDreamSteps(
       completed: false,
     };
   });
+}
+
+function goalPrompts(sub: DigestedSubGoal) {
+  if (sub.domain === 'business' && /net income|laba|profit|penghasilan bersih/i.test(sub.text)) {
+    const growth = sub.metrics.find(m => /%|persen/.test(m));
+    const target = sub.metrics.find(m => !/%|persen/.test(m)) || 'targetmu';
+    return [
+    ['Laba awal', 'Catat omzet dan semua biaya bulan lalu. Berapa laba bersihnya dan berapa selisihnya dari ' + target + '?', 'Pisahkan pendapatan, biaya tetap dan biaya per transaksi.', 'Simpan ringkasan laba sebagai pembanding bulan depan.'],
+    ['Target transaksi', 'Hitung laba bersih per transaksi dan jumlah transaksi yang dibutuhkan untuk mencapai ' + target + '.', 'Hitung rata-rata laba dari tiga transaksi terakhir.', 'Cek apakah kapasitas tim cukup untuk jumlah transaksi tersebut.'],
+    ['Uji penawaran', 'Uji satu penawaran ke tiga calon pelanggan. Catat penjualan dan biaya yang keluar.', 'Catat alasan calon pelanggan menerima atau menolak.', 'Perbaiki satu bagian penawaran berdasarkan respons mereka.'],
+    ['Evaluasi bulanan', 'Bandingkan laba aktual bulan ini dengan target ' + target + '. Pilih satu biaya atau harga untuk diuji.', 'Ukur perubahan margin setelah percobaan.', 'Simpan perbandingan bulan ini dan bulan sebelumnya.'],
+    ['Pertumbuhan tahunan', 'Bandingkan laba dengan periode yang sama tahun lalu' + (growth ? ' dan cek target pertumbuhan ' + growth : '') + '. Catat hasil dan langkah berikutnya.', 'Bandingkan periode dengan durasi yang sama.', 'Jika datanya belum cukup, jadwalkan evaluasi berikutnya.'],
+    ];
+  }
+  if (sub.domain === 'health' && /kekar|berotot|otot/i.test(sub.text)) return [
+    ['Titik awal', 'Catat latihan terakhir, beban dan jumlah repetisi sebagai titik awal.', 'Pilih gerakan yang bisa dibandingkan dari waktu ke waktu.', 'Simpan catatan pertama untuk evaluasi.'],
+    ['Jadwal latihan', 'Pilih dua waktu latihan yang realistis minggu ini dan jadwalkan waktu istirahat.', 'Tentukan tempat dan perlengkapan yang tersedia.', 'Masukkan sesi pertama ke agenda.'],
+    ['Rutinitas', 'Catat gerakan, beban, dan repetisi yang bisa kamu lakukan dengan nyaman.', 'Tandai sesi yang berhasil kamu jalani.', 'Catat kendala yang membuat sesi terlewat.'],
+    ['Evaluasi latihan', 'Bandingkan catatan latihan dengan minggu pertama. Apa yang terasa lebih mudah?', 'Catat perubahan yang terlihat dari jurnal latihan.', 'Tentukan satu hal yang ingin dipertahankan.'],
+    ['Tinjauan bulanan', 'Tinjau perkembangan kekuatan dan konsistensi bulan ini, lalu tentukan target berikutnya.', 'Pilih ukuran progres yang ingin kamu pantau.', 'Jadwalkan peninjauan kembali bulan depan.'],
+  ];
+  if (sub.domain === 'relational' && /\banak\b/i.test(sub.text)) return [
+    ['Harapan keluarga', 'Tulis apa arti menjadi orang tua bagimu dan hal yang ingin kamu diskusikan dengan pasangan.', 'Tulis dua nilai yang ingin kamu bawa dalam keluarga.', 'Catat satu pertanyaan untuk dibicarakan bersama.'],
+    ['Kesepakatan bersama', 'Bahas harapan tentang jumlah anak dan waktu yang nyaman bagi kalian berdua.', 'Dengarkan harapan dan kekhawatiran pasangan.', 'Catat kesepakatan dan hal yang masih terbuka.'],
+    ['Kesiapan', 'Susun gambaran kebutuhan pengasuhan, waktu, biaya dan dukungan keluarga.', 'Daftar dukungan yang sudah tersedia.', 'Pilih satu kebutuhan yang bisa mulai disiapkan.'],
+    ['Peran pengasuhan', 'Diskusikan pembagian tanggung jawab dan satu hal yang masih perlu disiapkan.', 'Buat contoh pembagian waktu dalam satu minggu.', 'Diskusikan pilihan saat salah satu orang tua perlu bantuan.'],
+    ['Tinjauan bersama', 'Tinjau kembali kesiapan bersama dan sepakati langkah selanjutnya tanpa memaksakan tenggat.', 'Catat apa yang berubah sejak pembicaraan pertama.', 'Sepakati kapan kalian ingin membicarakannya kembali.'],
+  ];
+}
+
+
+// Upgrade mixed roadmaps once. Retain existing identifiers for linked tasks and evidence.
+export function separateLegacySteps(steps: DreamStep[], goal: string, profession: string, level: number,
+  budget: DailyBreakdown, lang: Language, linked: Set<string>) {
+  const live = steps.filter(s => !s.archived);
+  if (!live.length || live.some(s => s.dreamGoal || s.pathwayId)) return steps;
+  const parts = analyzeGoalText(goal, profession, lang).subGoals;
+  if (parts.length < 2 || parts.length > 10) return steps;
+  const fresh = buildDigestedDreamSteps(goal, profession, level, budget, lang);
+  const extra: DreamStep[] = [];
+  const used = new Set<string>();
+  for (const old of live) {
+    const match = parts.find(p => old.title.toLowerCase().includes(shortSubject(p.text).toLowerCase()))
+      ?? parts.find(p => p.dimension === old.dimension) ?? parts[0];
+    const slot = fresh.findIndex(s => s.dreamGoal === match.text && !used.has(s.id));
+    const tagged = { ...old, dreamGoal: match.text };
+    if (slot < 0 || old.id.startsWith('ds_custom_')) { extra.push(tagged); continue; }
+    fresh[slot] = old.completed || old.rewarded || old.completedMinutes || old.completedActions?.length ||
+      linked.has(old.id) || old.evidenceStatus ? tagged : { ...fresh[slot], id: old.id };
+    used.add(old.id);
+  }
+  const result = [...fresh,...extra,...steps.filter(s => s.archived)];
+  return result.length <= 50 && new Set(result.map(s=>s.id)).size === result.length ? result : steps;
 }

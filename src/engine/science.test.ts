@@ -127,3 +127,20 @@ describe('science engine — biometrics, streaks, progression & coin economy', (
     expect(legacy.schemaVersion).toBe(3);
   });
 });
+
+it('credits only the linked dream and leaves confirmation of the outcome to the user', () => {
+  const player = makeTestProfile();
+  player.dreamSteps = player.dreamSteps.slice(0, 2).map((step, index) => ({
+    ...step, dreamGoal: ['Bisnis', 'Keluarga'][index], targetMinutes: 10,
+    completed: false, completedMinutes: 0,
+  }));
+  const task: Quest = {
+    id: 'family', title: 'Diskusi keluarga', category: 'STUDY', unitType: 'MINUTES',
+    defaultQty: 15, skillTag: 'Diskusi', exp: 20, gold: 1, completed: false,
+    dreamStepId: player.dreamSteps[1].id,
+  };
+  player.quests = [task];
+  const { nextPlayer } = applyQuestCompletion(player, task.id, 15, 8, 'id', DEFAULT_COIN_ECONOMY, '2026-11-27');
+  expect(nextPlayer.dreamSteps[0].completedMinutes).toBe(0);
+  expect(nextPlayer.dreamSteps[1]).toMatchObject({ completedMinutes: 15, completed: false });
+});

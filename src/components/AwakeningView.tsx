@@ -1,3 +1,4 @@
+import { analyzeGoalText } from '../engine/goalBreakdown';
 import React, { useMemo, useState } from 'react';
 import {
   Briefcase,
@@ -399,13 +400,17 @@ export const AwakeningView: React.FC<AwakeningViewProps> = ({
                 {tr(lang, 'lblGoal')}
               </label>
               <p id="awakening-goal-hint" className="text-xs text-slate-600 mb-1.5">{tr(lang, 'lblGoalHint')}</p>
-              <input
-                type="text"
+              <textarea rows={3} maxLength={300}
                 id="awakening-goal"
                 aria-describedby="awakening-goal-hint"
                 required
                 value={goal}
-                onChange={(e) => setGoal(e.target.value)}
+                onChange={(e) => {
+                  const text = e.target.value;
+                  e.target.setCustomValidity(analyzeGoalText(text).subGoals.length > 10
+                    ? (lang === 'id' ? 'Pilih maksimal 10 impian untuk peta ini.' : 'Choose up to 10 dreams for this map.') : '');
+                  setGoal(text);
+                }}
                 placeholder={tr(lang, 'goalPlaceholder')}
                 className="w-full px-3.5 py-2.5 rounded bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-600 transition text-sm font-medium"
               />

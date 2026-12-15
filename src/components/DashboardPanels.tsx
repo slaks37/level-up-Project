@@ -171,13 +171,13 @@ export const StatusPanel: React.FC<{
           <span className="font-mono text-[10px] font-bold text-slate-600 uppercase block">
             {tr(lang, 'lblAbilitiesTitle')}
           </span>
-          <div className="space-y-1.5 text-xs">
+          <div className="space-y-4 text-xs">
             {abilities.map((ab) => {
               const val = Number(player.stats[ab.key] || 10);
               const barPct = Math.min(100, Math.max(8, ((val - 10) / 15) * 100 + 12));
               return (
                 <div key={ab.key}>
-                  <div className="flex items-center justify-between text-[11px] mb-0.5">
+                  <div className="flex items-center justify-between text-sm mb-1">
                     <span className="font-semibold text-slate-700 truncate pr-2">
                       <strong className="font-mono text-slate-900">{ab.code}</strong> • {ab.name}
                     </span>
@@ -185,7 +185,7 @@ export const StatusPanel: React.FC<{
                       {val.toFixed(2)}
                     </span>
                   </div>
-                  <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                     <div
                       className={`h-full ${ab.color} transition-all duration-300`}
                       style={{ width: `${barPct}%` }}
@@ -210,6 +210,7 @@ export const DreamRoadmapPanel: React.FC<{
   isGeneratingRoadmap: boolean;
   canBreakDown: boolean;
   focusNote: string;
+  onFocusDream: (goal: string) => void;
   onGenerateRoadmap: () => void;
   onEditDream: () => void;
   onAddStep: () => void;
@@ -224,6 +225,7 @@ export const DreamRoadmapPanel: React.FC<{
   isGeneratingRoadmap,
   canBreakDown,
   focusNote,
+  onFocusDream,
   onGenerateRoadmap,
   onEditDream,
   onAddStep,
@@ -233,12 +235,17 @@ export const DreamRoadmapPanel: React.FC<{
   onSubmitStepEvidence,
   evidenceRecords = [],
 }) => {
-  const currentSteps = getCurrentDreamSteps(player);
+  const allSteps = getCurrentDreamSteps(player);
+  const dreams = [...new Set(allSteps.map(s => s.dreamGoal).filter((g): g is string => Boolean(g)))];
+  const activeGoal = allSteps.find(s => !s.completed)?.dreamGoal || dreams[0];
+  const [review, setReview] = React.useState('');
+  const selected = dreams.includes(review) && !allSteps.some(s => s.dreamGoal === review && !s.completed) ? review : activeGoal;
+  const currentSteps = selected ? allSteps.filter(s => s.dreamGoal === selected) : allSteps;
   const archivedSteps = player.dreamSteps.filter((step) => step.archived);
   const totalSteps = Math.max(1, currentSteps.length);
   const completedSteps = currentSteps.filter((s) => s.completed).length;
   const pct = Math.round((completedSteps / totalSteps) * 100);
-  const goalDigest = analyzeGoalText(player.goal, player.profession, lang);
+  const goalDigest = analyzeGoalText(selected || player.goal, player.profession, lang);
   const firstActiveStepId = currentSteps.find((s) => !s.completed)?.id;
 
   const proximityText = currentSteps.length === 0 ? tr(lang, 'emptyDream') :
@@ -258,7 +265,7 @@ export const DreamRoadmapPanel: React.FC<{
           <span className="truncate">{tr(lang, 'dreamPanelTitle')}</span>
         </span>
         <div className="flex items-center gap-1 flex-shrink-0">
-          {canBreakDown && <button
+          {canBreakDown && selected === activeGoal && <button
             type="button"
             disabled={isGeneratingRoadmap}
             onClick={onGenerateRoadmap}
@@ -284,6 +291,25 @@ export const DreamRoadmapPanel: React.FC<{
 
       <div className="p-4 flex-grow flex flex-col justify-between">
         <div>
+          {dreams.length > 0 && <section className="mb-4">
+            <h3 className="mb-2 font-bold">{dreams.length} {lang === 'id' ? 'impian · pilih fokusmu' : 'dreams · choose your focus'}</h3>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {dreams.slice().sort((a,b) => player.goal.indexOf(a)-player.goal.indexOf(b)).map(goal => {
+                const group = allSteps.filter(s => s.dreamGoal === goal);
+                const count = group.filter(s => s.completed).length;
+                return <button key={goal} type="button" aria-pressed={goal === selected}
+                  className="dream-choice flex flex-col gap-2 text-left rounded-xl p-3 border border-slate-200 aria-pressed:bg-teal-50 aria-pressed:border-teal-600"
+                  onClick={() => {
+                    setReview(count === group.length ? goal : '');
+                    if (count < group.length && goal !== activeGoal) onFocusDream(goal);
+                  }}>
+                  <strong className="break-words text-sm">{goal}</strong>
+                  <span className="mt-auto text-xs text-teal-800">{count}/{group.length} {lang === 'id' ? 'tahap selesai' : 'stages done'}</span>
+                  <progress className="h-1.5 w-full accent-teal-600" value={count} max={group.length}/>
+                </button>;
+              })}
+            </div>
+          </section>}
           <div className="mb-3 bg-orange-50/70 border border-orange-200 rounded p-2.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -296,7 +322,7 @@ export const DreamRoadmapPanel: React.FC<{
                   </span>
                 </div>
                 <p className="font-hud font-bold text-slate-900 text-sm sm:text-base leading-snug mt-0.5">
-                  {player.goal}
+                  {selected || player.goal}
                 </p>
               </div>
               <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-orange-600 text-white flex-shrink-0">
@@ -306,7 +332,7 @@ export const DreamRoadmapPanel: React.FC<{
 
             <div className="mt-2 p-2 rounded bg-white/90 border border-orange-200 text-[11px] text-slate-700 flex items-start gap-1.5">
               <Compass className="w-3.5 h-3.5 text-sky-600 flex-shrink-0 mt-0.5" />
-              <span className="min-w-0 break-words">{focusNote}</span>
+              <span className="min-w-0 break-words">{selected ? (currentSteps.find(s => !s.completed)?.coachTip || (lang === 'id' ? 'Tinjau hasil nyatamu sebelum menentukan langkah berikutnya.' : 'Review the actual outcome.')) : focusNote}</span>
             </div>
 
             {goalDigest.summaryLine && (
@@ -457,13 +483,13 @@ export const DreamRoadmapPanel: React.FC<{
                       )}
                     {step.id === firstActiveStepId && !step.completed && (() => {
                       const actions = getRoadmapActions(step, lang);
-                      const nextAction = actions.find((a) => !step.completedActions?.includes(a.slice(0, 140))) || actions[0];
-                      if (!nextAction) return null;
+                      const nextAction = actions.find((a) => !step.completedActions?.includes(a.slice(0, 140)));
+                      if (!nextAction) return <p className="mt-2 text-sm">{lang === 'id' ? 'Tinjau hasilnya. Jika sudah sesuai, tandai tahap ini selesai.' : 'Review your results and mark this stage complete when ready.'}</p>;
                       const alreadyLinked = player.quests.some((q) => q.title === nextAction.slice(0, 140) && q.dreamStepId === step.id);
                       return (
                         <div className="mt-2 rounded border border-sky-200 bg-sky-50/80 px-2.5 py-1.5 text-[11px] text-sky-950 flex flex-wrap items-center justify-between gap-2">
                           <span className="min-w-0 flex-1 break-words">
-                            <strong>{lang === 'id' ? 'Langkah pertama: ' : 'Next step: '}</strong>
+                            <strong>{lang === 'id' ? 'Langkah berikutnya · ' : 'Next step: '}</strong>
                             {nextAction}
                           </span>
                           <button

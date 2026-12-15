@@ -1,3 +1,4 @@
+import { analyzeGoalText } from '../engine/goalBreakdown';
 import { getActiveDreamStep } from '../engine/coaching';
 import { DEVELOPMENT_DIMENSIONS, type DevelopmentDimension } from '../engine/v2/dimensions';
 import React, { useId, useMemo, useState } from 'react';
@@ -383,11 +384,15 @@ export const EditDreamModal: React.FC<{
           <label className="block text-xs font-bold text-slate-700 mb-1">
             {lang === 'id' ? 'Impian / Tujuan Utama' : 'Main Dream / Goal'}
           </label>
-          <input
-            type="text"
+          <textarea rows={3} maxLength={300}
             required
             value={goal}
-            onChange={(e) => setGoal(e.target.value)}
+            onChange={(e) => {
+                  const text = e.target.value;
+                  e.target.setCustomValidity(analyzeGoalText(text).subGoals.length > 10
+                    ? (lang === 'id' ? 'Pilih maksimal 10 impian untuk peta ini.' : 'Choose up to 10 dreams for this map.') : '');
+                  setGoal(text);
+                }}
             className="w-full px-3 py-2 rounded border border-slate-300 text-sm"
           />
           <GoalBreakdownPreview
