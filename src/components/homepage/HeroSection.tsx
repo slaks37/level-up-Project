@@ -1,88 +1,367 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, Pause, Play, Video, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ExternalLink, Play, Pause } from 'lucide-react';
 import type { Language } from '../../types';
-import { brandPhilosophy } from '../../data/brand';
 import { HERO_PLAYER_EMBED_URL, HERO_YOUTUBE_WATCH_URL } from '../../data/homepageContent';
-import { aspirations, localized } from '../../data/publicGrowthCopy';
 import { trackHomepageEvent } from '../../services/homepageEvents';
+
+const chapters = {
+  id: [
+    [
+      'Awal',
+      'Become who you want to be.',
+      'Semuanya berawal di kamar ini.',
+      'Di buku ini kamu menggambar mobil impianmu. Sketsa itu menjadi awal portofolio yang membawamu ke pekerjaan pertama.',
+    ],
+    [
+      'Kantor',
+      'Hari pertama di kantor.',
+      'Dari buku sketsa ke meja kerja.',
+      'Sketsamu menarik perhatian sebuah studio. Kini kamu merancang kampanye untuk klien pertama dan menyiapkan presentasi bersama tim.',
+    ],
+    [
+      'Karier',
+      'Kini kamu memimpin.',
+      'Dulu kamu duduk di antara peserta. Sekarang kamu yang mempresentasikan ide.',
+      'Klien menyukai idemu. Setelah bertahun-tahun membangun studio bersama tim, kamu membuka lagi buku sketsa lama.',
+    ],
+    [
+      'Mobil sport',
+      'Di balik kemudi.',
+      'Mobil yang dulu kamu gambar kini kamu kendarai.',
+      'Kamu menyusuri pantai dalam perjalanan pulang. Di rumah, ada yang menunggu untuk mendengar cerita harimu.',
+    ],
+    [
+      'Keluarga',
+      'Waktunya pulang.',
+      'Ada tangan kecil yang menunggumu.',
+      'Sebelum berangkat membuka studio baru, kamu menutup laptop dan menghabiskan sore bersama keluarga.',
+    ],
+    [
+      'Bandara',
+      'Terbang lebih jauh.',
+      'Jet pribadi sudah menunggu di landasan.',
+      'Di dalam koper ada buku sketsa yang sama. Kamu membawanya untuk bertemu tim baru di kota berikutnya.',
+    ],
+    [
+      'Di udara',
+      'Dari kamar ke awan.',
+      'Perjalananmu sendiri mau dibawa ke mana?',
+      'Karier, keluarga, atau impian yang sama sekali berbeda. Pilih tujuan yang berarti bagimu dan mulai dari satu langkah kecil.',
+    ],
+  ],
+  en: [
+    [
+      'Beginning',
+      'Become who you want to be.',
+      'It all starts in this room.',
+      'You sketch your dream car. That drawing starts the portfolio that lands you your first job.',
+    ],
+    [
+      'Office',
+      'Your first day at work.',
+      'From sketchbook to office desk.',
+      'A studio noticed your sketches. Now you and your team are preparing a pitch for your first client.',
+    ],
+    [
+      'Career',
+      'Now you lead.',
+      'You used to be in the audience. Today you are presenting.',
+      'The client loves your idea. After years of building your studio, you open your old sketchbook again.',
+    ],
+    [
+      'Sports car',
+      'Behind the wheel.',
+      'You’re driving the sports car you once drew.',
+      'You follow the coast home. Someone is waiting to hear about your day.',
+    ],
+    [
+      'Family',
+      'Time to go home.',
+      'A little hand is waiting for yours.',
+      'Before leaving to open a new studio, you close your laptop and spend the afternoon with family.',
+    ],
+    [
+      'Airport',
+      'Going further.',
+      'A private jet awaits on the runway.',
+      'That same sketchbook is in your suitcase. You’re bringing it to meet your new team in another city.',
+    ],
+    [
+      'In flight',
+      'Above the clouds.',
+      'Where will your own journey take you?',
+      'Career, family, or a completely different dream. Choose a goal that matters to you and take one small step.',
+    ],
+  ],
+};
+
+function Teaser({ isId }: { isId: boolean }) {
+  const box = useRef<HTMLElement>(null);
+  const [play, setPlay] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setPlay(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.3 },
+    );
+    observer.observe(box.current!);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <section ref={box} id="teaser" className="film scroll-mt-16">
+      <div>
+        {play && (
+          <iframe
+            title={isId ? 'Teaser Level Up' : 'Level Up teaser'}
+            src={HERO_PLAYER_EMBED_URL}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        )}
+      </div>
+      <footer className="growth-wrap flex justify-between py-4">
+        <a href={HERO_YOUTUBE_WATCH_URL} target="_blank" rel="noopener noreferrer">
+          YouTube <ExternalLink size={15} />
+        </a>
+        <a href="#preview">
+          {isId ? 'Coba dasbor' : 'Try dashboard'} <ArrowDown size={16} />
+        </a>
+      </footer>
+    </section>
+  );
+}
 
 export function HeroSection({ lang, onStartJourney }: { lang: Language; onStartJourney: () => void }) {
   const isId = lang === 'id';
-  const video = useRef<HTMLDialogElement>(null);
-  const [videoOpen, setVideoOpen] = useState(false);
-  const [phrase, setPhrase] = useState(0);
-  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const story = chapters[isId ? 'id' : 'en'];
+  const [active, setActive] = useState(0);
+  const [light, setLight] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const root = useRef<HTMLElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const progressRef = useRef(0);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (light) return;
+    const surface = canvas.current!;
+    let world: ReturnType<typeof import('./world').createWorld> | undefined;
+    let frame = 0,
+      visible = false,
+      disposed = false,
+      last = -100;
+    function tick(now: number) {
+      if (!visible || disposed || !world) return;
+      if (now - last >= 32) {
+        world.draw(progressRef.current, now / 1000);
+        last = now;
+        setReady(true);
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    function lost() {
+      setReady(false);
+      setLight(true);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      cancelAnimationFrame(frame);
+      if (visible) frame = requestAnimationFrame(tick);
+    });
+    surface.addEventListener('webglcontextlost', lost);
+    import('./world')
+      .then(({ createWorld }) => {
+        if (disposed) return;
+        world = createWorld(surface);
+        observer.observe(surface);
+      })
+      .catch(() => {
+        if (!disposed) lost();
+      });
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      surface.removeEventListener('webglcontextlost', lost);
+      world?.dispose();
+    };
+  }, [light]);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing || !ready || light) return;
+    const pages = Array.from(root.current!.querySelectorAll('article'));
+    const start = progressRef.current > 5.98 ? 0 : progressRef.current;
+    let frame = 0,
+      previous = performance.now(),
+      elapsed = 0;
+    const stop = () => setPlaying(false);
+    function run(now: number) {
+      if (!document.hidden) elapsed += Math.max(0, Math.min(150, now - previous));
+      previous = now;
+      const pos = elapsed / 4300 + start;
+      const page = Math.min(Math.floor(pos), 6);
+      const from = pages[page];
+      const next = pages[page + 1];
+      const y = from.getBoundingClientRect().top;
+      const distance = next ? next.getBoundingClientRect().top - y : 0;
+      const fraction = Math.max(0, (pos - page - 0.45) / 0.55);
+      const delta = y - parseFloat(getComputedStyle(from).scrollMarginTop) + distance * fraction;
+      window.scrollTo({ top: window.scrollY + delta, behavior: 'instant' });
+      if (pos >= 6.52) {
+        stop();
+        return;
+      }
+      frame = requestAnimationFrame(run);
+    }
+    const interrupts = ['wheel', 'touchmove', 'keydown', 'pointerdown'];
+    function interrupt(event: Event) {
+      if (event.target instanceof Element && event.target.closest('.play-story')) return;
+      stop();
+    }
+    interrupts.forEach((name) => window.addEventListener(name, interrupt, { passive: true }));
+    frame = requestAnimationFrame(run);
+    return () => {
+      cancelAnimationFrame(frame);
+      interrupts.forEach((name) => window.removeEventListener(name, interrupt));
+    };
+  }, [playing, ready, light]);
+  const rail = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = (event: MediaQueryListEvent) => setPlaying(!event.matches);
-    preference.addEventListener('change', update);
-    return () => preference.removeEventListener('change', update);
+    const el = root.current!;
+    const pages = Array.from(el.querySelectorAll('article'));
+    let frame = 0;
+    function update() {
+      frame = 0;
+      const margin = parseFloat(getComputedStyle(pages[0]).scrollMarginTop);
+      const positions = pages.map((page) => page.getBoundingClientRect().top - margin);
+      const index = Math.max(0, positions.filter((top) => top <= 0).length - 1);
+      const distance = positions[index + 1] - positions[index];
+      const progress = index + (distance ? Math.max(0, -positions[index] / distance) : 0);
+      progressRef.current = progress;
+      setActive(Math.round(progress));
+      el.style.setProperty('--progress', (progress / (pages.length - 1)) * 100 + '%');
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(el);
+    window.addEventListener('scroll', schedule, { passive: true });
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      observer.disconnect();
+    };
   }, []);
 
   useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(() => setPhrase((value) => (value + 1) % aspirations.length), 4800);
-    return () => window.clearInterval(timer);
-  }, [playing]);
+    const nav = rail.current!;
+    const button = nav.children[active] as HTMLElement;
+    nav.scrollLeft = button.offsetLeft - (nav.clientWidth - button.offsetWidth) / 2;
+  }, [active]);
 
+  function jump(i: number) {
+    setPlaying(false);
+    root.current?.querySelectorAll('article')[i].scrollIntoView({ behavior: light ? 'instant' : 'smooth' });
+  }
+  function start() {
+    trackHomepageEvent('hero_cta_clicked', { location: 'hero', action: 'register' });
+    onStartJourney();
+  }
   return (
-    <section id="beranda" className="scroll-mt-20 border-b border-white/10 bg-[radial-gradient(ellipse_at_top_right,#243c36,transparent_58%)]">
-      <div className="mx-auto grid max-w-7xl items-center gap-7 px-5 pb-8 pt-10 sm:px-8 sm:py-16 lg:grid-cols-[1.4fr_1fr] lg:gap-18">
-        <div className="min-w-0 space-y-4 sm:space-y-6">
-          <p lang="en" className="text-xs font-semibold tracking-[0.2em] text-emerald-200">YOUR PERSONAL GROWTH COMPANION</p>
-          <h1 lang="en" className="max-w-3xl font-hud text-[clamp(2.9rem,7vw,6.1rem)] font-bold leading-[0.98] tracking-[-.045em] text-white">
-            Become who you <span className="text-amber-200">want to be.</span>
-          </h1>
-          <p className="max-w-lg text-lg font-semibold leading-snug text-white sm:text-xl">
-            {isId ? 'Satu langkah lebih dekat dengan dirimu yang kamu impikan.' : 'One step closer to the person you want to become.'}
-          </p>
-          <p className="max-w-lg text-sm leading-relaxed text-slate-300 sm:text-base">
-            {isId
-              ? 'Wujudkan impianmu, bangun kebiasaan baik, kembangkan keterampilan, dan rawat dirimu lewat langkah kecil bersama Level Up.'
-              : 'Make room for your goals, build habits, learn new skills, and take care of yourself one small step at a time with Level Up.'}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className="growth-primary" onClick={() => {
-              trackHomepageEvent('hero_cta_clicked', { location: 'hero', action: 'register' });
-              onStartJourney();
-            }}>
-              {isId ? 'Mulai Perjalananku' : 'Start My Journey'} <ArrowRight size={17} aria-hidden />
-            </button>
-            <a className="growth-secondary" href="#how-it-works">
-              {isId ? 'Lihat Cara Kerjanya' : 'See How It Works'} <ArrowDown size={17} aria-hidden />
-            </a>
-          </div>
-          <p lang="en" className="text-sm text-slate-300">{brandPhilosophy}</p>
-        </div>
-        <div className="relative isolate overflow-hidden rounded-[2rem] border border-white/15 bg-[#18312b] px-6 py-8 text-white sm:min-h-64 sm:px-9">
-          <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full border-[40px] border-emerald-100/8 ring-[32px] ring-emerald-100/5" />
-          <div className="relative flex items-center justify-between gap-4">
-            <p className="text-sm text-emerald-100">{isId ? 'Hari ini, aku ingin…' : 'Today, I want to…'}</p>
-            <button type="button" onClick={() => setPlaying((value) => !value)}
-              aria-label={playing ? (isId ? 'Jeda rotasi inspirasi' : 'Pause rotating aspirations') : (isId ? 'Putar inspirasi' : 'Play rotating aspirations')}
-              className="grid size-10 shrink-0 place-items-center rounded-full border border-white/20 text-emerald-100 hover:bg-white/10">
-              {playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+    <>
+      <section ref={root} id="beranda" className="journey scroll-mt-16">
+        <div className="chapter-bar">
+          <div className="growth-wrap">
+            <nav ref={rail} aria-label={isId ? 'Bab perjalanan' : 'Chapters'}>
+              {story.map(([name], i) => (
+                <button key={i} aria-current={active === i ? 'step' : undefined} onClick={() => jump(i)}>
+                  <b>0{i + 1}</b>
+                  {name}
+                </button>
+              ))}
+            </nav>
+            <button
+              onClick={() => {
+                setReady(false);
+                setLight(!light);
+              }}
+            >
+              {light
+                ? isId
+                  ? 'Aktifkan animasi'
+                  : 'Enable motion'
+                : isId
+                  ? 'Kurangi animasi'
+                  : 'Reduce motion'}
             </button>
           </div>
-          <div className="relative mt-3 grid min-h-[3.1em] items-start font-hud text-2xl font-bold leading-tight sm:text-4xl">
-            {aspirations.map((item) => <span key={item[0]} className="invisible col-start-1 row-start-1" aria-hidden>{localized(lang, item)}.</span>)}
-            <span className="col-start-1 row-start-1">{localized(lang, aspirations[phrase])}.</span>
+        </div>
+        <div className="growth-wrap journey-grid">
+          <figure className={light ? 'still' : ''}>
+            {(!ready || light) && <img alt={story[active][0]} src={`/journey-${active}.webp`} />}
+            <canvas ref={canvas} aria-hidden style={{ opacity: ready && !light ? 1 : 0 }} />
+            <figcaption>
+              <b>0{active + 1}</b>
+              {story[active][0]}
+              <hr />
+              {ready && !light ? (
+                <button className="play-story" onClick={() => setPlaying((v) => !v)}>
+                  {playing ? <Pause size={14} /> : <Play size={14} />}
+                  {playing ? (isId ? 'Jeda' : 'Pause') : isId ? 'Putar perjalanan' : 'Play journey'}
+                </button>
+              ) : isId ? (
+                'Ilustrasi'
+              ) : (
+                'Illustration'
+              )}
+            </figcaption>
+          </figure>
+          <div>
+            {story.map(([name, title, lead, description], i) => {
+              const Heading = i === 0 ? 'h1' : 'h2';
+              return (
+                <article key={i}>
+                  <small>
+                    {i === 0
+                      ? isId
+                        ? 'Perjalanan pengembangan diri'
+                        : 'Personal growth journey'
+                      : `Level 0${i + 1} · ${name}`}
+                  </small>
+                  <Heading>{title}</Heading>
+                  <strong>{lead}</strong>
+                  <p>{description}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(i === 0 || i === story.length - 1) && (
+                      <button className="primary" onClick={start}>
+                        {isId ? 'Mulai Perjalananku' : 'Start My Journey'}
+                        <ArrowRight size={15} />
+                      </button>
+                    )}
+                    {i < story.length - 1 ? (
+                      <button onClick={() => jump(i + 1)}>
+                        {i === 0 ? (isId ? 'Jelajahi perjalanan' : 'Explore journey') : story[i + 1][0]}
+                        <ArrowDown size={15} />
+                      </button>
+                    ) : (
+                      <a href="#teaser">
+                        {isId ? 'Tonton teaser' : 'Watch teaser'} <ArrowDown size={15} />
+                      </a>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
-          <button type="button" onClick={() => { setVideoOpen(true); video.current?.showModal(); }}
-            className="relative mt-5 inline-flex min-h-11 items-center gap-2 text-sm text-emerald-100 underline underline-offset-4">
-            <Video size={17} aria-hidden /> {isId ? 'Tonton video perkenalan' : 'Watch the introduction'}
-          </button>
         </div>
-      </div>
-      <dialog ref={video} onClose={() => setVideoOpen(false)} aria-label={isId ? 'Video perkenalan Level Up' : 'Level Up introduction'}
-        className="m-auto w-11/12 max-w-4xl rounded-2xl bg-slate-950 p-4 text-white backdrop:bg-black/70">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <a href={HERO_YOUTUBE_WATCH_URL} target="_blank" rel="noopener noreferrer" className="text-sm underline">{isId ? 'Buka di YouTube' : 'Open on YouTube'}</a>
-          <button type="button" className="grid size-10 place-items-center rounded-lg border border-white/25" aria-label={isId ? 'Tutup video' : 'Close video'} onClick={() => video.current?.close()}><X size={18} aria-hidden /></button>
-        </div>
-        {videoOpen && <iframe title={isId ? 'Video perkenalan Level Up' : 'Level Up introduction'} src={HERO_PLAYER_EMBED_URL} className="aspect-video w-full rounded-lg" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />}
-      </dialog>
-    </section>
+      </section>
+      <Teaser isId={isId} />
+    </>
   );
 }

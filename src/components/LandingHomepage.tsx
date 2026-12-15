@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ExternalLink, X } from 'lucide-react';
+import { ArrowRight, ExternalLink, X, Compass, HeartPulse, PencilRuler, BriefcaseBusiness, Store, Wallet, HandHeart, ChevronDown, Sun, Sprout, Users, Rocket } from 'lucide-react';
 import type { Language } from '../types';
 import { brandName, brandPromise, sociopreneurPhilosophy } from '../data/brand';
 import { ECOSYSTEM_NODES } from '../data/homepageContent';
@@ -16,6 +16,8 @@ interface LandingHomepageProps {
   onOpenAuth: (mode: 'login' | 'register', personaId?: string) => void;
 }
 
+const dimensionIcons=[Compass, HeartPulse, PencilRuler, BriefcaseBusiness, Store, Wallet, HandHeart]
+const stepIcons=[Sun,Sprout,Rocket,Users]
 type Information = 'partners' | 'privacy' | 'terms';
 
 export function LandingHomepage({ lang, onChangeLang, onOpenAuth }: LandingHomepageProps) {
@@ -40,89 +42,89 @@ export function LandingHomepage({ lang, onChangeLang, onOpenAuth }: LandingHomep
   }
 
   return (
-    <div className="growth-home min-h-screen bg-[#11231f] text-white">
+    <div className="growth-home min-h-screen bg-white text-slate-900">
       <PublicNavbar lang={lang} onChangeLang={onChangeLang} onOpenAuth={(mode) => onOpenAuth(mode)} />
       <main>
         <HeroSection lang={lang} onStartJourney={() => onOpenAuth('register')} />
         <ProductPreview lang={lang} />
 
-        <section id="tentang" className="growth-section bg-[#f9f8f2] text-slate-950">
+        <section id="tentang" className="growth-section bg-white text-slate-950">
           <div className="growth-wrap">
             <p className="mb-3 text-sm font-semibold text-emerald-900">{isId ? 'Apa yang ingin kamu kembangkan?' : 'What do you want to improve?'}</p>
-            <h2 className="growth-heading">{isId ? 'Bertumbuh dalam hal-hal yang berarti bagimu.' : 'Grow in the areas that matter to you.'}</h2>
+            <h2 className="growth-heading">{isId ? 'Pilih arah pertumbuhanmu.' : 'Choose your focus.'}</h2>
             <p className="mt-4 max-w-2xl text-slate-700">{isId ? 'Pilih satu bagian kehidupan yang ingin kamu kembangkan. Kamu bisa mengeksplorasi yang lain kapan pun kamu siap.' : 'Choose one area you want to work on. Explore the others whenever you are ready.'}</p>
             <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {Object.entries(growthDimensions).map(([key, [titleId, titleEn, descriptionId, descriptionEn]]) => (
-                <li key={key} className="rounded-2xl border border-emerald-950/12 bg-white p-5">
+              {Object.entries(growthDimensions).map(([key, [titleId, titleEn, descriptionId, descriptionEn]],i) => {const Icon=dimensionIcons[i]; return (
+                <li key={key}><Icon size={25} aria-hidden/><div>
                   <h3 className="font-hud text-xl font-bold text-emerald-950">{isId ? titleId : titleEn}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-700">{isId ? descriptionId : descriptionEn}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-700">{isId ? descriptionId : descriptionEn}</p></div>
                 </li>
-              ))}
+              )})}
             </ul>
           </div>
         </section>
 
-        <section id="how-it-works" className="growth-section bg-[#dfeade] text-slate-950">
+        <section id="how-it-works" className="growth-section bg-amber-50 text-slate-950">
           <div className="growth-wrap">
             <h2 lang="en" className="growth-heading">Big Dreams. Small Steps.</h2>
             <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {growthSteps.map((step, index) => (
+              {growthSteps.map((step, index) => {const Icon=stepIcons[index];return (
                 <li key={step.title[0]} className="rounded-2xl border border-emerald-950/15 bg-white/65 p-5">
-                  <span className="grid size-9 place-items-center rounded-full bg-[#19392f] text-sm font-semibold text-white" aria-hidden>{index + 1}</span>
+                  <span className="grid size-9 place-items-center rounded-full bg-sky-50 text-sm font-semibold text-slate-900" aria-hidden><Icon size={23}/></span>
                   <h3 className="mt-4 font-hud text-xl font-bold">{localized(lang, step.title)}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-slate-700">{localized(lang, step.description)}</p>
                 </li>
-              ))}
+              )})}
             </ol>
           </div>
         </section>
 
-        <section id="fitur" className="growth-section bg-[#f9f8f2] text-slate-950">
+        <section id="fitur" className="growth-section bg-white text-slate-950">
           <div className="growth-wrap">
             <h2 className="growth-heading">{isId ? 'Alat untuk langkah berikutnya.' : 'Tools for your next step.'}</h2>
             <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {growthFeatures.filter(({ id }) => id !== 'dashboard' && id !== 'progress').map((feature) => {
                 const status = featureAvailability(lang, feature);
                 return (
-                  <article key={feature.id} className="rounded-2xl border border-emerald-950/12 bg-white p-5">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <details key={feature.id}>
+                    <summary className="flex flex-wrap items-center gap-2">
                       <h3 className="font-hud text-xl font-bold text-emerald-950">{localized(lang, feature.title)}</h3>
                       {status && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-950">{status}</span>}
-                    </div>
+                    <ChevronDown size={18}/></summary>
                     <p className="mt-3 text-sm font-semibold">{localized(lang, feature.benefit)}</p>
                     <p className="mt-1 text-sm leading-relaxed text-slate-700">{localized(lang, feature.description)}</p>
-                  </article>
+                  </details>
                 );
               })}
             </div>
           </div>
         </section>
 
-        <section id="perjalanan" className="growth-section border-y border-white/10 bg-[#19392f]">
+        <section id="perjalanan" className="growth-section border-y border-white/10 bg-sky-50">
           <div className="growth-wrap grid gap-8 lg:grid-cols-[1fr_0.8fr] lg:items-center">
             <div>
-              <h2 className="growth-heading">{isId ? 'Masih banyak hal indah yang bisa kamu capai.' : 'There is still so much you can do.'}</h2>
-              <p className="mt-4 max-w-xl leading-relaxed text-emerald-50">{isId ? 'Mungkin ada hal yang belum sempat kamu mulai di tengah kesibukan. Kemampuan yang ingin kamu latih, waktu istirahat yang ingin kamu jaga, atau ide lama yang ingin kamu coba. Satu langkah kecil bisa menjadi awalnya.' : 'Between everyday commitments, there may be something you have wanted to start. A skill to practice, time to rest, or an idea you have kept on the shelf. One small step can be a beginning.'}</p>
+              <h2 className="growth-heading">{isId ? 'Apa yang ingin kamu coba?' : 'There is still so much you can do.'}</h2>
+              <p className="mt-4 max-w-xl leading-relaxed text-slate-700">{isId ? 'Mungkin ada hal yang belum sempat kamu mulai di tengah kesibukan. Kemampuan yang ingin kamu latih, waktu istirahat yang ingin kamu jaga, atau ide lama yang ingin kamu coba. Satu langkah kecil bisa menjadi awalnya.' : 'Between everyday commitments, there may be something you have wanted to start. A skill to practice, time to rest, or an idea you have kept on the shelf. One small step can be a beginning.'}</p>
               <button type="button" className="growth-primary mt-6" onClick={() => {
                 trackHomepageEvent('journey_cta_clicked', { location: 'growth_journey' });
                 onOpenAuth('register');
               }}>{startLabel} <ArrowRight size={17} aria-hidden /></button>
             </div>
-            <ul className="divide-y divide-white/15 rounded-3xl border border-white/15 bg-[#122d25] px-5 sm:px-7">
+            <ul className="divide-y divide-sky-100 rounded-3xl border border-white/15 bg-white px-5 sm:px-7">
               {[
                 ['Potensi apa yang ingin aku kembangkan?', 'What part of myself do I want to develop?'],
                 ['Kemampuan apa yang ingin aku pelajari?', 'What skill would I like to learn?'],
                 ['Kehidupan seperti apa yang ingin aku bangun?', 'What kind of life do I want to build?'],
                 ['Apa yang selama ini ingin aku ciptakan?', 'What have I wanted to create?'],
                 ['Hal baik apa yang ingin aku bagikan?', 'What good thing would I like to share?'],
-              ].map(([id, en]) => <li key={id} className="py-4 text-sm leading-relaxed text-emerald-50">{isId ? id : en}</li>)}
+              ].map(([id, en]) => <li key={id} className="py-4 text-sm leading-relaxed text-slate-700">{isId ? id : en}</li>)}
             </ul>
           </div>
         </section>
 
-        <section className="growth-section bg-[#f9f8f2] text-slate-950">
+        <section className="growth-section bg-white text-slate-950">
           <div className="growth-wrap">
-            <h2 className="growth-heading">{isId ? 'Sesuai dengan hidupmu sekarang.' : 'Made for your life.'}</h2>
+            <h2 className="growth-heading">{isId ? 'Mulai dari peranmu hari ini.' : 'Made for your life.'}</h2>
             <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {growthPersonas.map((persona) => (
                 <article key={persona.id} className="flex flex-col items-start rounded-2xl border border-emerald-950/12 bg-white p-5">
@@ -141,7 +143,7 @@ export function LandingHomepage({ lang, onChangeLang, onOpenAuth }: LandingHomep
           </div>
         </section>
 
-        <section className="growth-section bg-[#dfeade] text-slate-950">
+        <section className="growth-section bg-amber-50 text-slate-950">
           <div className="growth-wrap">
             <h2 lang="en" className="growth-heading">When you grow, good things can grow with you.</h2>
             <p className="mt-4 max-w-2xl leading-relaxed text-slate-700">{isId ? 'Keterampilan yang kamu pelajari bisa membantu timmu. Ide kecilmu bisa menjawab kebutuhan seseorang. Kalau ingin berbagi manfaat, kamu bisa mulai dari sesuatu yang kamu sukai.' : 'A skill you learn could help your team. A small idea might meet someone’s need. If you want to give back, you can start with something you enjoy.'}</p>
@@ -149,7 +151,7 @@ export function LandingHomepage({ lang, onChangeLang, onOpenAuth }: LandingHomep
           </div>
         </section>
 
-        <section id="ekosistem" className="growth-section bg-[#f9f8f2] text-slate-950">
+        <section id="ekosistem" className="growth-section bg-white text-slate-950">
           <div className="growth-wrap">
             <h2 className="growth-heading">{isId ? 'Ekosistem Sociopreneur' : 'The Sociopreneur ecosystem'}</h2>
             <div className="mt-8 grid gap-3 sm:grid-cols-3">
@@ -169,10 +171,10 @@ export function LandingHomepage({ lang, onChangeLang, onOpenAuth }: LandingHomep
           </div>
         </section>
 
-        <section id="kolaborasi" className="growth-section border-y border-emerald-950/12 bg-[#edf2e9] text-slate-950">
+        <section id="kolaborasi" className="growth-section border-y border-emerald-950/12 bg-sky-50 text-slate-950">
           <div className="growth-wrap grid gap-6 lg:grid-cols-[1.25fr_0.75fr] lg:items-center">
             <div>
-              <h2 className="growth-heading">{isId ? 'Membuka kesempatan untuk bertumbuh.' : 'Make room for more people to grow.'}</h2>
+              <h2 className="growth-heading">{isId ? 'Mari berkolaborasi.' : 'Make room for more people to grow.'}</h2>
               <p className="mt-4 max-w-2xl leading-relaxed text-slate-700">{isId ? 'Kami mengundang sekolah, perusahaan, komunitas, mentor, dan organisasi sosial untuk menjajaki cara mendukung pembelajaran dan peluang kerja. Kami ingin memahami hasilnya lewat praktik yang berulang, karya yang dibuat, dan kesempatan yang terbuka.' : 'We invite schools, employers, communities, mentors, and nonprofits to explore ways to support learning and work opportunities. We want to understand the results through continued practice, work people create, and opportunities that open up.'}</p>
             </div>
             <div className="lg:justify-self-end"><button className="growth-primary" type="button" onClick={() => {
@@ -182,7 +184,7 @@ export function LandingHomepage({ lang, onChangeLang, onOpenAuth }: LandingHomep
           </div>
         </section>
 
-        <section id="faq" className="growth-section bg-[#f9f8f2] text-slate-950">
+        <section id="faq" className="growth-section bg-white text-slate-950">
           <div className="growth-wrap">
             <h2 className="growth-heading">{isId ? 'Pertanyaan umum' : 'Frequently asked questions'}</h2>
             <div className="mt-7 max-w-3xl divide-y divide-emerald-950/15 rounded-2xl border border-emerald-950/15 bg-white px-5">
@@ -194,22 +196,22 @@ export function LandingHomepage({ lang, onChangeLang, onOpenAuth }: LandingHomep
           </div>
         </section>
 
-        <section className="growth-section bg-[#19392f]">
+        <section className="growth-section finish bg-sky-50">
           <div className="growth-wrap">
             <h2 lang="en" className="growth-heading">Your next chapter starts here.</h2>
-            <p className="mt-4 max-w-xl text-emerald-50">{isId ? 'Pilih tujuanmu. Temukan ritmemu. Nikmati perjalananmu.' : 'Choose your goal. Find your pace. Enjoy the journey.'}</p>
+            <p className="mt-4 max-w-xl text-slate-700">{isId ? 'Pilih tujuanmu. Temukan ritmemu. Nikmati perjalananmu.' : 'Choose your goal. Find your pace. Enjoy the journey.'}</p>
             <button className="growth-primary mt-6" type="button" onClick={() => {
               trackHomepageEvent('final_cta_clicked', { location: 'final_cta', action: 'register' });
               onOpenAuth('register');
             }}>{startLabel} <ArrowRight size={17} aria-hidden /></button>
-            <p lang="en" className="mt-4 text-sm text-emerald-100">Small steps today. Meaningful possibilities tomorrow.</p>
+            <p lang="en" className="mt-4 text-sm text-slate-600">Small steps today. Meaningful possibilities tomorrow.</p>
           </div>
         </section>
       </main>
 
       <footer className="border-t border-white/15">
-        <div className="growth-wrap flex flex-wrap items-center justify-between gap-5 py-7 text-sm text-emerald-50">
-          <div><p className="font-semibold">© {new Date().getFullYear()} {brandName}</p><p lang="en" className="mt-1 text-xs text-emerald-100">{brandPromise}</p></div>
+        <div className="growth-wrap flex flex-wrap items-center justify-between gap-5 py-7 text-sm text-slate-700">
+          <div><p className="font-semibold">© {new Date().getFullYear()} {brandName}</p><p lang="en" className="mt-1 text-xs text-slate-600">{brandPromise}</p></div>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             <a className="underline-offset-4 hover:underline" href="#faq">FAQ</a>
             {(Object.keys(informationLabels) as Information[]).map((type) => (

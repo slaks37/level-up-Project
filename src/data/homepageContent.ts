@@ -11,7 +11,7 @@ export interface PersonaPathItem {
 
 export const HERO_YOUTUBE_ID = 'ZP_SPrmzwo0';
 export const HERO_YOUTUBE_WATCH_URL = `https://youtu.be/${HERO_YOUTUBE_ID}`;
-export const HERO_PLAYER_EMBED_URL = `https://www.youtube.com/embed/${HERO_YOUTUBE_ID}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+export const HERO_PLAYER_EMBED_URL = `https://www.youtube.com/embed/${HERO_YOUTUBE_ID}?autoplay=1&mute=1&rel=0&playsinline=1`;
 
 export const PUBLIC_NAV_LINKS = [
   { href: '#beranda', label: 'Beranda', labelEn: 'Home' },

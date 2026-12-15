@@ -16,7 +16,7 @@ html {
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'D-DIN', sans-serif;
   background-color: var(--bg-studio);
   color: var(--text-main);
   /* Blender 3D Viewport Orthographic Grid in Light Studio Mode */
@@ -30,11 +30,11 @@ body {
 }
 
 .font-hud {
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: 'D-DIN', sans-serif;
 }
 
 .font-mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-family: 'D-DIN', sans-serif;
 }
 
 /* Anime Tactical x Blender Outliner Panel */
@@ -184,4 +184,13 @@ body {
     transform: none !important;
     transition: none !important;
   }
+}
+
+@font-face {font-family:'D-DIN';src:url('/fonts/D-DIN.otf') format('opentype');font-display:swap}
+@font-face {font-family:'D-DIN';src:url('/fonts/D-DIN-Bold.otf') format('opentype');font-weight:700;font-display:swap}
+@font-face {font-family:'D-DIN';src:url('/fonts/D-DIN-Italic.otf') format('opentype');font-style:italic;font-display:swap}
+@theme {
+  --font-sans:'D-DIN',sans-serif;
+  --font-mono:'D-DIN',sans-serif;
+  --font-serif:'D-DIN',sans-serif;
 }
