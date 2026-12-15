@@ -1,3 +1,4 @@
+import {currentInterview} from './dreamCoach';
 import type { CareerProfile, DreamStep, GymProfile, Language, PlayerProfile, Quest } from '../types';
 import type { DayPhase, DailyEvidence, JournalEntry, LoggedActivity } from './journal';
 import type { CalendarEvent } from '../services/googleCalendar';
@@ -117,7 +118,7 @@ const STUDY_REGEX =
   /\b(belajar|study|baca|reading|read|buku|kursus|course|riset|research|materi|modul|tutorial|latihan soal|kuliah|skripsi|pelajari|ngoding|coding|programming|bahasa|english|inggris|sertifikasi|webinar|workshop|review catatan|catatan belajar|nonton materi)\b/i;
 
 const DREAM_HINT_REGEX =
-  /\b(impian|dream|peta impian|usaha sendiri|bisnis sendiri|side project|portofolio|portfolio|passion|cita-cita|bisnis baru|produk sendiri)\b/i;
+  /\b(impian|dream|peta impian|cita-cita)\b/i;
 
 function extractKeywords(text: string): string[] {
   return [...new Set(
@@ -246,7 +247,7 @@ export function buildDualTrackCompanionTask(
   const id = lang === 'id';
   if (missingTrack === 'dream') {
     const active = getActiveDreamStep(player);
-    if (!active) return null;
+    if (!active || currentInterview(player,active,lang)) return null;
     const rawTitle =
       getNextRoadmapAction(active, lang) ||
       (id ? `Langkah kecil untuk impian: ${active.title}` : `Small dream step: ${active.title}`);
@@ -265,6 +266,7 @@ export function buildDualTrackCompanionTask(
         estMinutes: 15,
         skillTag: active.skillName || (id ? 'Peta Impian' : 'Dream Roadmap'),
         dreamStepId: active.id,
+        ...(active.actions?.includes(title) ? {coachActionIndex:active.actions.indexOf(title)} : {}),
         exp: 20,
         gold: 1,
         completed: false,
@@ -390,7 +392,7 @@ export function planDailyFocus(player: PlayerProfile, evidence: DailyEvidence, e
   const meeting = upcoming[0];
   const light = evidence.status === 'rest' || evidence.status === 'watch';
   const goalsDone = getCurrentDreamSteps(player).some((step) => step.completed);
-  const note = evidence.status === 'rest'
+  const note = active && currentInterview(player,active,lang) ? (id?'Buka Peta Impian untuk melanjutkan percakapan dengan Level Up Coach.':'Continue with Level Up Coach in your Dream Map.') : evidence.status === 'rest'
     ? (id ? 'Istirahat juga mendukung pertumbuhanmu. Kalau ada hal mendesak, pilih satu tindak lanjut yang ringan.' : 'Rest supports your growth, too. If something is urgent, choose one light follow-up.')
     : phase === 'evening'
       ? (id ? 'Catat apa yang ingin kamu ingat dari hari ini. Kalau membantu, sisakan satu catatan untuk besok.' : 'Record what you want to remember from today. Leave yourself one note for tomorrow if it helps.')
@@ -416,7 +418,7 @@ export function planDailyFocus(player: PlayerProfile, evidence: DailyEvidence, e
       category: 'CAREER', skill: projectSkill, track: 'career',
       reason: id ? 'Jalur Karier · Proyek ini kamu tandai terhambat.' : 'Career track · You marked this project as blocked.',
     });
-    const action = active && getNextRoadmapAction(active, lang);
+    const action = active && !currentInterview(player,active,lang) && getNextRoadmapAction(active, lang);
     if (active && action) candidates.push({
       title: action,
       category: /fondasi|skill inti|foundation|core skill/i.test(active.phase) ? 'STUDY' : 'CAREER',

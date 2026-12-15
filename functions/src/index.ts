@@ -32,7 +32,7 @@ async function getAIConfig() {
     model: String(data.model || process.env.AGNES_AI_MODEL || 'agnes-2.5-flash').trim(),
     apiKey: String(data.apiKey || process.env.AGNES_AI_API_KEY || '').trim(),
     enabled: typeof data.enabled === 'boolean' ? data.enabled : true,
-    dailyLimit: typeof data.dailyLimit === 'number' ? data.dailyLimit : Number(process.env.DEFAULT_DAILY_LIMIT || 20),
+    dailyLimit: typeof data.dailyLimit === 'number' ? data.dailyLimit : Number(process.env.DEFAULT_DAILY_LIMIT || 1000),
   };
 }
 

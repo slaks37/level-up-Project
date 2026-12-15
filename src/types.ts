@@ -91,6 +91,7 @@ export interface Quest {
   estMinutes?: number;
   skillTag: string;
   dreamStepId?: string | null;
+  coachActionIndex?: number;
   exp: number;
   gold: number;
   completed: boolean;
@@ -102,6 +103,8 @@ export interface Quest {
 
 export interface DreamStep {
   dreamGoal?: string;
+  aiSuggested?: boolean;
+  coach?: import('./engine/dreamCoach').Interview;
   id: string;
   archived?: boolean;
   pathwayId?: PathwayId;

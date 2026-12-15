@@ -1,3 +1,5 @@
+import {DreamConversation} from './DreamConversation';
+import type {Interview} from '../engine/dreamCoach';
 import React from 'react';
 import {
   Award,
@@ -210,6 +212,8 @@ export const DreamRoadmapPanel: React.FC<{
   isGeneratingRoadmap: boolean;
   canBreakDown: boolean;
   focusNote: string;
+  canUseCoachAI:boolean;
+  onInterview: (anchor:string,state:Interview,useAI?:boolean)=>void;
   onFocusDream: (goal: string) => void;
   onGenerateRoadmap: () => void;
   onEditDream: () => void;
@@ -225,6 +229,8 @@ export const DreamRoadmapPanel: React.FC<{
   isGeneratingRoadmap,
   canBreakDown,
   focusNote,
+  canUseCoachAI,
+  onInterview,
   onFocusDream,
   onGenerateRoadmap,
   onEditDream,
@@ -241,6 +247,10 @@ export const DreamRoadmapPanel: React.FC<{
   const [review, setReview] = React.useState('');
   const selected = dreams.includes(review) && !allSteps.some(s => s.dreamGoal === review && !s.completed) ? review : activeGoal;
   const currentSteps = selected ? allSteps.filter(s => s.dreamGoal === selected) : allSteps;
+  const anchor=currentSteps.find(s=>s.coach) || currentSteps[0];
+  const guided=anchor && !anchor.pathwayId && !anchor.id.startsWith('ds_custom_') && currentSteps.some(s=>!s.completed);
+  const [expanded,setExpanded]=React.useState('');
+  const waiting=guided && !anchor.coach?.ready;
   const archivedSteps = player.dreamSteps.filter((step) => step.archived);
   const totalSteps = Math.max(1, currentSteps.length);
   const completedSteps = currentSteps.filter((s) => s.completed).length;
@@ -265,7 +275,7 @@ export const DreamRoadmapPanel: React.FC<{
           <span className="truncate">{tr(lang, 'dreamPanelTitle')}</span>
         </span>
         <div className="flex items-center gap-1 flex-shrink-0">
-          {canBreakDown && selected === activeGoal && <button
+          {canBreakDown && canUseCoachAI && !waiting && selected === activeGoal && <button
             type="button"
             disabled={isGeneratingRoadmap}
             onClick={onGenerateRoadmap}
@@ -310,6 +320,14 @@ export const DreamRoadmapPanel: React.FC<{
               })}
             </div>
           </section>}
+          {guided && <DreamConversation key={anchor.id} goal={selected || player.goal} lang={lang} state={anchor.coach}
+            canUseAI={canUseCoachAI} save={(state,useAI)=>onInterview(anchor.id,state,useAI)} />}
+          {waiting && <p className="mb-2 text-xs text-slate-600">{lang==='id'?'Jawab pertanyaan untuk menyusun langkah sesuai kondisimu.':'Answer the questions to tailor the draft below.'}</p>}
+          {waiting && <button className="mb-3 text-sm font-bold text-teal-800 underline" type="button" aria-expanded={expanded===anchor.id} onClick={()=>setExpanded(expanded===anchor.id?'':anchor.id)}>
+            {expanded===anchor.id?(lang==='id'?'Tutup peta':'Close map'):(lang==='id'?'Lihat peta yang ada':'View existing map')}
+          </button>}
+          {isGeneratingRoadmap && <p role="status" className="mb-3 text-sm text-teal-800">{lang==='id'?'Coach sedang merinci langkahmu…':'Coach is preparing your actions…'}</p>}
+          <div hidden={waiting && expanded!==anchor.id}>
           <div className="mb-3 bg-orange-50/70 border border-orange-200 rounded p-2.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -428,7 +446,7 @@ export const DreamRoadmapPanel: React.FC<{
                           <span className="font-mono text-[9px] font-bold text-slate-600">
                             {step.completedMinutes}/{step.targetMinutes}m
                           </span>
-                          {currentSteps.length > 1 && (
+                          {currentSteps.length > 1 && !step.coach && (
                             <button
                               type="button"
                               onClick={() => onDeleteStep(step.id)}
@@ -503,6 +521,7 @@ export const DreamRoadmapPanel: React.FC<{
                         </div>
                       );
                     })()}
+                    {step.aiSuggested && <p className="mt-1 text-xs text-teal-800">{lang==='id'?'Saran AI · Tinjau sebelum dijalankan':'AI suggestions · Review before acting'}</p>}
                     <details className="mt-2 rounded border border-slate-200 bg-white p-2 text-xs">
                       <summary className="cursor-pointer font-bold text-sky-900">{lang === 'id' ? 'Lihat langkah kecil' : 'See small steps'}</summary>
                       <ol className="mt-1 list-decimal space-y-2 break-words pl-4">
@@ -538,6 +557,7 @@ export const DreamRoadmapPanel: React.FC<{
           </div>
         </div>
 
+        </div>
         {archivedSteps.length > 0 && <details className="mt-3 rounded border border-slate-200 p-2 text-xs">
           <summary className="cursor-pointer font-semibold">{lang === 'id' ? 'Progres dari goal sebelumnya' : 'Progress from previous goals'}</summary>
           <ul className="mt-2 space-y-1 break-words">

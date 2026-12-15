@@ -420,7 +420,7 @@ export async function fetchSharedAIPublicConfig(): Promise<SharedAIPublicConfig 
     enabled: Boolean(d.enabled),
     providerName: String(d.providerName || 'Agnes AI'),
     model: String(d.model || 'agnes-2.5-flash'),
-    dailyLimit: Number(d.dailyLimit ?? 20),
+    dailyLimit: Number(d.dailyLimit ?? 1000),
     proxyConfigured: Boolean(d.proxyConfigured),
     maintenanceNotice: String(d.maintenanceNotice || ''),
     updatedBy: String(d.updatedBy || ''),
@@ -443,7 +443,7 @@ export function subscribeSharedAIPublicConfig(
         enabled: Boolean(d.enabled),
         providerName: String(d.providerName || 'Agnes AI'),
         model: String(d.model || 'agnes-2.5-flash'),
-        dailyLimit: Number(d.dailyLimit ?? 20),
+        dailyLimit: Number(d.dailyLimit ?? 1000),
         proxyConfigured: Boolean(d.proxyConfigured),
         maintenanceNotice: String(d.maintenanceNotice || ''),
         updatedBy: String(d.updatedBy || ''),
@@ -463,7 +463,7 @@ export async function fetchAdminAISecret(): Promise<AdminAISecretConfig | null> 
     model: String(d.model || 'agnes-2.5-flash'),
     apiKey: String(d.apiKey || ''),
     enabled: Boolean(d.enabled),
-    dailyLimit: Number(d.dailyLimit ?? 20),
+    dailyLimit: Number(d.dailyLimit ?? 1000),
     updatedBy: String(d.updatedBy || ''),
   };
 }
@@ -486,7 +486,7 @@ export async function saveAdminSharedAIConfig(
     throw new Error('Gunakan URL HTTPS resmi Agnes AI.');
   }
   const updatedBy = (adminUser.email || adminUser.uid).slice(0, 128);
-  const cleanLimit = Math.max(0, Math.min(500, Math.round(payload.dailyLimit)));
+  const cleanLimit = Math.max(0, Math.min(1000, Math.round(payload.dailyLimit)));
   const secretRef = doc(database, 'adminSecrets', 'aiProvider');
   const savedKey = payload.apiKey.trim() || (await getDocFromServer(secretRef)).data()?.apiKey || '';
   const batch = writeBatch(database);

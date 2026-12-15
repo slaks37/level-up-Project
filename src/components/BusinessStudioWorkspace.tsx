@@ -1,3 +1,4 @@
+import {studioDraft} from '../engine/coachSync';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -73,6 +74,8 @@ export const BusinessStudioWorkspace: React.FC<BusinessStudioWorkspaceProps> = (
   onNotify,
 }) => {
   const id = lang === 'id';
+  const business=player.dreamSteps.find(s=>!s.archived && s.coach?.ready && s.coach.answers.stage);
+  const draft=business?.coach ? studioDraft(business.coach.answers):{};
   const [venture, setVenture] = useState<VentureWorkspaceState>(() => loadLocalVenture(uid, player.goal));
   const initialTool = BUSINESS_STUDIO_TOOLS.find((t) => t.id === initialToolId) ?? BUSINESS_STUDIO_TOOLS[0];
   const [activeWing, setActiveWing] = useState<StudioWing>(initialTool.wing);
@@ -198,7 +201,7 @@ export const BusinessStudioWorkspace: React.FC<BusinessStudioWorkspaceProps> = (
   };
 
   const handleGenerateQuest = () => {
-    const activeStep = getActiveDreamStep(player);
+    const activeStep = business ? player.dreamSteps.find(s=>!s.archived && !s.completed && s.dreamGoal===business.dreamGoal) : getActiveDreamStep(player);
     const quest = buildQuestFromStudioTool(activeTool, lang, activeStep?.id ?? null);
     onAddQuest(quest);
   };
@@ -361,6 +364,7 @@ export const BusinessStudioWorkspace: React.FC<BusinessStudioWorkspaceProps> = (
                 </div>
                 {activeTool.fields.map((f) => {
                   const entry = venture.canvases[activeTool.id]?.[f.key];
+                  const proposal=draft[activeTool.id]?.[f.key];
                   const origin: EvidenceOrigin = entry?.origin ?? 'user_input';
                   const badge = ORIGIN_BADGE[origin];
                   return (
@@ -374,7 +378,7 @@ export const BusinessStudioWorkspace: React.FC<BusinessStudioWorkspaceProps> = (
                           <select
                             value={origin}
                             onChange={(e) =>
-                              updateCanvasField(f.key, entry?.value || '', e.target.value as EvidenceOrigin)
+                              updateCanvasField(f.key, entry?.value ?? proposal ?? '', e.target.value as EvidenceOrigin)
                             }
                             aria-label="Provenance status"
                             className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px]"
@@ -385,9 +389,10 @@ export const BusinessStudioWorkspace: React.FC<BusinessStudioWorkspaceProps> = (
                           </select>
                         </div>
                       </div>
+                      {proposal && <p className="text-xs text-teal-800">{id?'Draf dari Peta Impian':'Dream Map draft'} · {business?.dreamGoal || player.goal}{entry && <span className="block">{proposal}</span>}</p>}
                       <textarea
                         rows={3}
-                        value={entry?.value || ''}
+                        value={entry?.value ?? proposal ?? ''}
                         onChange={(e) => updateCanvasField(f.key, e.target.value)}
                         placeholder={id ? f.placeholderId : f.placeholderEn}
                         className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"

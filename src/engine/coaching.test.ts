@@ -56,6 +56,8 @@ describe('coaching engine — dual-track target capture & workout safety', () =>
     expect(studyLine?.quest.category).toBe('STUDY');
     expect(studyLine?.quest.defaultQty).toBe(45);
 
+    expect(parseDailyTargetLine('Belajar desain portofolio',player,'id')?.quest.dreamStepId).toBeNull();
+    expect(buildCapturedTargetPlan('Rapat tim 30 menit', player, 'id', {includeDualTrackCompanion:true}).companionTasks).toHaveLength(0);
     const dreamLine = parseDailyTargetLine('Riset lokasi kedai kopi sosial 1.5 jam', player, 'id');
     expect(dreamLine?.track).toBe('dream');
     expect(dreamLine?.quest.dreamStepId).toBe(player.dreamSteps[0].id);
@@ -64,6 +66,7 @@ describe('coaching engine — dual-track target capture & workout safety', () =>
 
   it('auto-adds a Dream companion task when daily targets only cover Career (dual-track guarantee)', () => {
     const player = makePlayer();
+    player.dreamSteps[0].coach={answers:{},ready:true};
     const plan = buildCapturedTargetPlan('Rapat evaluasi sprint tim operasional 30 menit', player, 'id', {
       includeDualTrackCompanion: true,
     });

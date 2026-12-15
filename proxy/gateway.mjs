@@ -51,7 +51,7 @@ async function getConfig(service) {
   const path = url.pathname.replace(/\/+$/, '');
   url.pathname = path.endsWith('/chat/completions') ? path : path + '/chat/completions';
   return { endpoint: url.toString(), apiKey: String(value(data, 'apiKey') || ''), model: String(value(data, 'model') || 'agnes-2.5-flash'),
-    enabled: Boolean(value(data, 'enabled')), dailyLimit: Math.max(0, Math.min(500, Number(value(data, 'dailyLimit') ?? 20))) };
+    enabled: Boolean(value(data, 'enabled')), dailyLimit: Math.max(0, Math.min(1000, Number(value(data, 'dailyLimit') ?? 1000))) };
 }
 
 async function session(request) {

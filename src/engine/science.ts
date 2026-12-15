@@ -283,17 +283,18 @@ export function applyQuestCompletion(
       : q
   );
 
-  // Sync progress into linked Dream Step (or first active step if study/career)
+  // Only legacy single-goal profiles may use the implicit study/career link.
   let autoCompletedStepTitle: string | null = null;
   let milestoneNewlyRewarded = false;
-  const targetStepId = quest.dreamStepId === undefined && quest.category !== 'FITNESS' && !getActiveDreamStep(player)?.dreamGoal
+  const guided = player.dreamSteps.some(step => !step.archived && step.coach);
+  const targetStepId = !guided && quest.dreamStepId === undefined && quest.category !== 'FITNESS' && !getActiveDreamStep(player)?.dreamGoal
     ? getActiveDreamStep(player)?.id : quest.dreamStepId;
 
   const nextDreamSteps = player.dreamSteps.map((step) => {
     if (step.id !== targetStepId || step.completed || step.archived) return step;
     const nextMins = step.completedMinutes + result.loggedMinutes;
     // Time is effort, not proof of a real-world outcome. Confirm each track milestone explicitly.
-    const reached = !step.dreamGoal && nextMins >= step.targetMinutes;
+    const reached = !guided && !step.dreamGoal && nextMins >= step.targetMinutes;
     if (reached) {
       autoCompletedStepTitle = step.title;
       if (!step.rewarded) milestoneNewlyRewarded = true;

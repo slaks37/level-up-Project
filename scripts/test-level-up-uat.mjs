@@ -124,7 +124,7 @@ async function newPage(videoName, { mobile = false, date = morning, record = tru
     ...(record ? { recordVideo: { dir: join(output, 'raw'), size: viewport } } : {}),
   });
   await context.route(`${url}/api/health`, (route) => route.fulfill({ json: {
-    ok: true, proxyMode: 'uat-fixture', sharedAiConfigured: true, enabled: true, model: 'uat-fixture', dailyLimit: 20,
+    ok: true, proxyMode: 'uat-fixture', sharedAiConfigured: true, enabled: true, model: 'uat-fixture', dailyLimit: 1000,
   } }));
   const page = await context.newPage();
   contexts.set(context, { page, videoName });
@@ -200,7 +200,7 @@ try {
       serverWallet: false, myValueRedemption: false, ecosystemSync: false, cohortAllowlist: [],
     });
     batch.set(db.doc('appConfig/aiPublic'), {
-      enabled: true, providerName: 'Agnes test', model: 'uat-fixture', dailyLimit: 20,
+      enabled: true, providerName: 'Agnes test', model: 'uat-fixture', dailyLimit: 1000,
       proxyConfigured: true, maintenanceNotice: '',
     });
     await batch.commit();
@@ -297,7 +297,12 @@ try {
 
   await navigation(page, 'Impian').click();
   await section(page, '4. Peta Impian bekerja dengan pemecahan langkah dan fallback');
-  await button(page, 'Rinci langkah dengan Level Up Coach').click();
+  const conversation=page.locator('.dream-conversation');
+  for (const reply of ['Draf portofolio','Komunitas desain','Sabtu','Satu draf selesai']) {
+    await conversation.getByRole('textbox').fill(reply);
+    await button(conversation,'Lanjut').click();
+  }
+  await button(conversation,'Susun langkahku').click();
   const micro = page.getByText('Tulis satu hasil yang ingin diuji', { exact: false }).first();
   await page.getByText('Lihat langkah kecil', { exact: true }).first().click();
   await micro.waitFor();

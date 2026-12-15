@@ -28,7 +28,7 @@ const PORT = Number(process.env.PORT || 8787);
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'stefenlaksana.sl@gmail.com').trim().toLowerCase();
 const FIREBASE_PROJECT_ID = (process.env.FIREBASE_PROJECT_ID || 'level-up-os-sl26').trim();
 const FIREBASE_WEB_API_KEY = (process.env.FIREBASE_WEB_API_KEY || '').trim();
-const DEFAULT_DAILY_LIMIT = Math.max(1, Number(process.env.DEFAULT_DAILY_LIMIT || 20));
+const DEFAULT_DAILY_LIMIT = Math.max(1, Number(process.env.DEFAULT_DAILY_LIMIT || 1000));
 const SECRETS_DIR = path.join(serverRoot, '.secrets');
 const SECRETS_FILE = path.join(SECRETS_DIR, 'ai-provider.json');
 
@@ -130,7 +130,7 @@ function readLocalSecretConfig(): ServerAIConfig {
         enabled: typeof raw.enabled === 'boolean' ? raw.enabled : envDefaults.enabled,
         dailyLimit:
           typeof raw.dailyLimit === 'number' && raw.dailyLimit >= 0
-            ? Math.min(500, Math.round(raw.dailyLimit))
+            ? Math.min(1000, Math.round(raw.dailyLimit))
             : envDefaults.dailyLimit,
         maintenanceNotice: raw.maintenanceNotice || '',
         updatedAt: raw.updatedAt || envDefaults.updatedAt,
@@ -453,7 +453,7 @@ app.post('/api/admin/config', requireAuth, requireAdmin, async (req: AuthedReque
     enabled: typeof body.enabled === 'boolean' ? body.enabled : prev.enabled,
     dailyLimit:
       typeof body.dailyLimit === 'number'
-        ? Math.max(0, Math.min(500, Math.round(body.dailyLimit)))
+        ? Math.max(0, Math.min(1000, Math.round(body.dailyLimit)))
         : prev.dailyLimit,
     maintenanceNotice:
       typeof body.maintenanceNotice === 'string'

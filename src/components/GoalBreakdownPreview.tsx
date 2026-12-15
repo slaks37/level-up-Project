@@ -1,7 +1,8 @@
+import {dreamInterview} from '../engine/dreamCoach';
 import React, { useMemo } from 'react';
 import { CalendarClock, CheckCircle2, Layers, Sparkles, Target } from 'lucide-react';
 import type { DailyBreakdown, Language } from '../types';
-import { analyzeGoalText, buildDigestedDreamSteps, getGoalDomainLabel } from '../engine/goalBreakdown';
+import { analyzeGoalText, getGoalDomainLabel } from '../engine/goalBreakdown';
 import { getDimensionLabel } from '../engine/v2/dimensions';
 
 interface GoalBreakdownPreviewProps {
@@ -16,8 +17,6 @@ interface GoalBreakdownPreviewProps {
 export const GoalBreakdownPreview: React.FC<GoalBreakdownPreviewProps> = ({
   goal,
   profession,
-  targetLevel,
-  dailyBreakdown,
   lang,
   compact = false,
 }) => {
@@ -29,36 +28,28 @@ export const GoalBreakdownPreview: React.FC<GoalBreakdownPreviewProps> = ({
     [trimmed, profession, lang]
   );
 
-  const previewSteps = useMemo(
-    () =>
-      trimmed.length >= 4
-        ? buildDigestedDreamSteps(trimmed, profession, targetLevel, dailyBreakdown, lang)
-        : [],
-    [trimmed, profession, targetLevel, dailyBreakdown, lang]
-  );
-
   if (analysis.subGoals.length > 10) return <p role="alert">{id ? 'Pilih maksimal 10 impian untuk peta ini.' : 'Choose up to 10 dreams for this map.'}</p>;
   if (trimmed.length < 4) {
     return (
       <div className="mt-2 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
         {id
-          ? 'Tulis tujuanmu secara bebas (boleh gabung beberapa target, angka, dan tenggat waktu — mis. "Buka kedai kopi omzet 15 juta/bulan dan turun 5 kg dalam 3 bulan"). Sistem akan langsung mencerna dan memecahnya menjadi 5 tahap & langkah kecil di sini.'
-          : 'Write your goal naturally (you can combine multiple targets, numbers, and timelines). Level Up will instantly digest and break it into 5 milestones and concrete steps here.'}
+          ? 'Tulis satu impian per baris. Level Up Coach akan menanyakan titik awalmu untuk masing-masing impian.'
+          : 'Write one dream per line. Level Up Coach will ask where you are starting for each dream.'}
       </div>
     );
   }
 
-  const firstStep = previewSteps[0];
+
 
   return (
     <div className="mt-2.5 rounded-lg border border-sky-300 bg-sky-50/70 p-3 space-y-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1.5 font-hud font-bold text-sky-950">
           <Sparkles className="size-3.5 text-orange-500" />
-          {id ? 'Rencana per impian' : 'Automatic Goal Digestion & Breakdown'}
+          {id ? 'Rencana per impian' : 'Your dreams'}
         </span>
         <span className="rounded bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-sky-900 border border-sky-200">
-          {previewSteps.length} {id ? 'Tahap Siap' : 'Milestones Ready'}
+          {analysis.subGoals.length} {id ? 'impian' : 'goals'}
         </span>
       </div>
 
@@ -111,44 +102,11 @@ export const GoalBreakdownPreview: React.FC<GoalBreakdownPreviewProps> = ({
         </div>
       )}
 
-      {/* Breakdown preview list */}
-      <div className="rounded border border-sky-200 bg-white p-2.5 space-y-2">
-        <p className="font-mono text-[10px] font-bold text-slate-600 uppercase">
-          {id ? 'Pratinjau Peta Impian' : 'Dream Map Preview'}
-        </p>
-        <ol className="space-y-1.5">
-          {(compact ? previewSteps.slice(0, 3) : previewSteps).map((step, idx) => (
-            <li key={step.id} className="text-[11px] leading-snug text-slate-800">
-              <span className="font-mono text-[10px] font-bold text-orange-700 mr-1">
-                #{idx + 1}
-              </span>
-              <strong className="text-slate-900">{step.title}</strong>
-              {step.dimension && (
-                <span className="ml-1.5 rounded bg-slate-100 px-1 py-0.5 font-mono text-[9px] text-slate-600">
-                  {getDimensionLabel(step.dimension, lang)}
-                </span>
-              )}
-            </li>
-          ))}
-          {compact && previewSteps.length > 3 && (
-            <li className="text-[10px] font-semibold text-slate-500">
-              +{previewSteps.length - 3} {id ? 'tahap lanjutan sampai target tercapai' : 'more stages through goal completion'}
-            </li>
-          )}
-        </ol>
-
-        {!compact && firstStep?.actions && firstStep.actions.length > 0 && (
-          <div className="border-t border-slate-100 pt-2 space-y-1">
-            <p className="font-mono text-[10px] font-bold text-emerald-800 uppercase">
-              {id ? 'Langkah kecil langsung siap di Tahap 1:' : 'Immediate small steps ready for Phase 1:'}
-            </p>
-            <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-slate-700">
-              {firstStep.actions.slice(0, 3).map((action) => (
-                <li key={action}>{action}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+      <div className="rounded-lg border border-sky-200 bg-white p-3">
+        <strong>{id?'Pertanyaan pertama di Peta Impian':'First question in your Dream Map'}</strong>
+        {analysis.subGoals.slice(0,compact ? 1 : undefined).map(sg=>
+          <p key={sg.text} className="mt-2">{dreamInterview(sg.text,{},lang).next?.text}</p>)}
+        <p className="mt-2 text-teal-800">{id?'Jawab di Peta Impian untuk mendapatkan langkah yang sesuai dengan kondisimu.':'Answer in your Dream Map to tailor your next steps.'}</p>
       </div>
     </div>
   );

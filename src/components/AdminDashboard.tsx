@@ -106,7 +106,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [maskedServerKey, setMaskedServerKey] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [enabled, setEnabled] = useState(true);
-  const [dailyLimit, setDailyLimit] = useState(20);
+  const [dailyLimit, setDailyLimit] = useState(1000);
   const [maintenanceNotice, setMaintenanceNotice] = useState('');
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
 
@@ -802,7 +802,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <input
                   type="number"
                   min={0}
-                  max={500}
+                  max={1000}
                   value={dailyLimit}
                   onChange={(e) => setDailyLimit(Number(e.target.value) || 0)}
                   className="w-full px-3 py-2 rounded border border-slate-300 font-mono text-xs"

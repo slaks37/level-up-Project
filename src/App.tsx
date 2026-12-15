@@ -1,3 +1,5 @@
+import {roadmapRequest} from './engine/coachSync';
+import {updateInterview,currentInterview} from './engine/dreamCoach';
 import { useWorkoutData } from './services/workoutService';
 import { matchingQuest, toJournal } from './engine/gym/workout';
 import type { AdminRole } from './engine/access';
@@ -620,118 +622,45 @@ export default function App() {
     }
   };
 
-  const hasTaskBreakdown = Boolean(aiConfig.apiKey.trim() || (cloudUser && sharedAIConfig?.enabled !== false &&
-    (import.meta.env.VITE_AI_PROXY_URL || sharedAIConfig?.proxyConfigured)));
+  const canUseCoachAI = Boolean(cloudUser && sharedAIConfig?.enabled !== false &&
+    (import.meta.env.VITE_AI_PROXY_URL || sharedAIConfig?.proxyConfigured));
 
-  const runTaskBreakdown = async (profile: PlayerProfile, silent = false) => {
+  const runTaskBreakdown = async (profile: PlayerProfile) => {
     const active = getActiveDreamStep(profile);
-    if (!active) return;
-    const track = active.dreamGoal;
-    if (track && silent) return;
-    const scopedSteps = getCurrentDreamSteps(profile).filter(s => s.dreamGoal === track);
-    const applyLocalDigestBreakdown = () => {
-      if (track) {
-        notify(lang === 'id' ? 'Gunakan langkah yang tersedia di bawah setiap tahap.' : 'Use the actions under each stage.', 'info');
-        return;
-      }
-      const latest = playerRef.current ?? profile;
-      const digested = createDefaultDreamSteps(
-        latest.goal,
-        latest.profession,
-        latest.targetLevel,
-        latest.dailyBreakdown,
-        lang
-      );
-      let activeIdx = 0;
-      let changed = false;
-      const dreamSteps = latest.dreamSteps.map((step) => {
-        if (step.archived || step.completed) return step;
-        const blueprint = digested[activeIdx] || digested[digested.length - 1];
-        activeIdx += 1;
-        if (!blueprint) return step;
-        const untouched = step.completedMinutes === 0 && !(step.completedActions?.length);
-        const preserved = new Set(step.completedActions || []);
-        const nextActions = [...new Set([...preserved, ...(blueprint.actions || [])])].slice(0, 6);
-        const isGenericOld =
-          /^Riset & susun rencana detail|^Kuasai alat & alur kerja|^Buat karya \/ hasil nyata|^Ukur hasil, perbaiki|^Perbesar skala & wujudkan|^Research & map concrete|^Master core daily workflow|^Build & launch first real|^Evaluate metrics, fix|^Scale up & achieve/i.test(
-            step.title
-          );
-        const nextTitle = untouched && isGenericOld ? blueprint.title : step.title;
-        const nextPhase = untouched && isGenericOld ? blueprint.phase : step.phase;
-        const nextSkill = untouched && isGenericOld ? blueprint.skillName : step.skillName;
-        const nextTip = untouched && isGenericOld ? blueprint.coachTip : step.coachTip;
-        const nextDim = step.dimension || blueprint.dimension;
-        const oldActions = step.actions || [];
-        if (
-          nextTitle !== step.title ||
-          nextDim !== step.dimension ||
-          nextActions.length !== oldActions.length ||
-          nextActions.some((a, i) => a !== oldActions[i])
-        ) {
-          changed = true;
-          return {
-            ...step,
-            phase: nextPhase,
-            title: nextTitle,
-            skillName: nextSkill,
-            coachTip: nextTip,
-            dimension: nextDim,
-            actions: nextActions,
-          };
-        }
-        return step;
-      });
-      if (changed) commitPlayerChange({ ...latest, dreamSteps });
-      if (!silent) {
-        notify(
-          changed
-            ? (lang === 'id' ? 'Tujuan dicerna otomatis menjadi tahap & langkah kecil siap kerjakan.' : 'Goal automatically digested into tailored milestones and small steps.')
-            : (lang === 'id' ? 'Langkah kecil dari tujuanmu sudah siap dikerjakan.' : 'Your tailored small steps are ready to use.'),
-          changed ? 'success' : 'info'
-        );
-      }
-    };
-
-    if (!hasTaskBreakdown || !navigator.onLine) {
-      applyLocalDigestBreakdown();
-      return;
-    }
-
-    const request = ++breakdownRequest.current;
+    if (!active || currentInterview(profile,active,lang) || isGeneratingRoadmap) return;
+    const input = roadmapRequest(profile,active,lang);
     const uid = cloudUserRef.current?.uid;
+    const fallback = () => notify(lang === 'id'
+      ? 'Level Up Coach belum tersedia. Rencana tersimpan dan bisa langsung dipakai.'
+      : 'Level Up Coach is unavailable. Your saved plan is ready to use.', 'info');
+    if (!canUseCoachAI || !uid || !navigator.onLine || !input?.steps.length) return fallback();
+    const request = ++breakdownRequest.current;
     setIsGeneratingRoadmap(true);
-
     try {
-      const breakdowns = await splitRoadmapTasks(track || profile.goal, scopedSteps, lang, aiConfig);
+      const rows = await splitRoadmapTasks(input.goal,input.steps,lang);
       const latest = playerRef.current;
-      if (breakdownRequest.current !== request || latest?.goal !== profile.goal || cloudUserRef.current?.uid !== uid) return;
-      const byId = new Map(breakdowns.map(({ id, actions }) => [id, actions]));
+      if (breakdownRequest.current !== request || latest?.goal !== profile.goal ||
+          cloudUserRef.current?.uid !== uid || getActiveDreamStep(latest)?.id !== active.id) return;
+      const actionsById = new Map(rows.map(row=>[row.id,row.actions]));
       let changed = false;
-      const dreamSteps = latest.dreamSteps.map((step) => {
-        const actions = byId.get(step.id);
-        if (!actions || step.archived || step.completed || !scopedSteps.some((original) => original.id === step.id && original.title === step.title)) return step;
-        const oldActions = getRoadmapActions(step, lang).map((action) => action.slice(0, 140));
-        const existingActionTitles = new Set([...oldActions, ...getRoadmapActions(step, lang === 'id' ? 'en' : 'id').map((action) => action.slice(0, 140))]);
-        const assigned = latest.quests.filter((quest) => quest.dreamStepId === step.id && existingActionTitles.has(quest.title)).map((quest) => quest.title);
-        const preserved = new Set([...(step.completedActions || []), ...assigned]);
-        const combined = [...new Set([...preserved, ...actions])].slice(0, 6);
-        if (combined.length === oldActions.length && combined.every((action, index) => action === oldActions[index])) return step;
-        changed = true;
-        return { ...step, actions: combined };
+      const steps = latest.dreamSteps.map(step=>{
+        const actions=actionsById.get(step.id);
+        const original=profile.dreamSteps.find(s=>s.id===step.id);
+        if (!actions || !original || step.archived || step.completed || step.title!==original.title ||
+            step.dreamGoal!==active.dreamGoal || JSON.stringify(step.actions)!==JSON.stringify(original.actions)) return step;
+        const assigned=latest.quests.filter(q=>q.dreamStepId===step.id && !q.completed).map(q=>q.title);
+        const preserved=[...new Set([...assigned,...(input.privateTrack?[step.title]:[]),...(step.completedActions||[])])];
+        if (preserved.length>3) return step;
+        changed=true;
+        return {...step,aiSuggested:true,actions:[...new Set([...preserved,...actions])].slice(0,6)};
       });
-      if (changed) commitPlayerChange({ ...latest, dreamSteps });
-      if (!silent) notify(
-        changed
-          ? (lang === 'id' ? 'Langkah kecil diperbarui.' : 'Small steps updated.')
-          : (lang === 'id' ? 'Langkah yang sudah ada tetap siap dikerjakan.' : 'Your existing steps are ready to use.'),
-        changed ? 'success' : 'info'
-      );
+      if(!changed) return fallback();
+      commitPlayerChange({...latest,dreamSteps:steps});
+      notify(lang==='id'?'Saran langkah dari Coach sudah tersedia.':'Coach suggestions are ready.', 'success');
     } catch {
-      if (!silent && breakdownRequest.current === request && playerRef.current?.goal === profile.goal && cloudUserRef.current?.uid === uid) {
-        notify(lang === 'id' ? 'Level Up Coach belum tersedia. Kamu bisa mulai dari langkah yang ada di Peta Impian.' : 'Level Up Coach is unavailable right now. You can start with a step already on your Dream Map.', 'info');
-      }
+      if (breakdownRequest.current===request && cloudUserRef.current?.uid===uid) fallback();
     } finally {
-      if (breakdownRequest.current === request) setIsGeneratingRoadmap(false);
+      if (breakdownRequest.current===request) setIsGeneratingRoadmap(false);
     }
   };
 
@@ -771,7 +700,7 @@ export default function App() {
         setPlayer(created);
         saveLocalPlayer(created, uid);
       }
-      void runTaskBreakdown(created, true);
+
     }
   };
 
@@ -1541,7 +1470,9 @@ export default function App() {
       const actions = getRoadmapActions(step, lang);
       return actions.some((item) => item.slice(0, 140) === quest.title) ? { ...step, actions } : step;
     });
-    commitPlayerChange({ ...plan, dreamSteps, quests: [quest, ...plan.quests] });
+    const index=dreamSteps.find(s=>s.id===quest.dreamStepId)?.actions?.indexOf(quest.title) ?? -1;
+    const linked=index>=0 ? {...quest,coachActionIndex:index} : quest;
+    commitPlayerChange({ ...plan, dreamSteps, quests: [linked, ...plan.quests] });
     notify(lang === 'id' ? 'Ditambahkan ke Langkah Hari Ini.' : 'Added to your Daily Quest.', 'success');
   };
   const addMicroTask = (title: string, step?: DreamStep) => {
@@ -2081,6 +2012,14 @@ export default function App() {
                   isGeneratingRoadmap={isGeneratingRoadmap}
                   focusNote={focus?.note ?? ''}
                   canBreakDown={Boolean(getActiveDreamStep(player))}
+                  canUseCoachAI={canUseCoachAI}
+                  onInterview={(anchor,state,useAI)=>{
+                    breakdownRequest.current++;
+                    setIsGeneratingRoadmap(false);
+                    const updated=updateInterview(playerRef.current || player,anchor,state,lang);
+                    commitPlayerChange(updated);
+                    if(useAI && state.ready) void runTaskBreakdown(updated);
+                  }}
                   onFocusDream={goal => {
                     breakdownRequest.current++;
                     setIsGeneratingRoadmap(false);
@@ -2321,7 +2260,7 @@ export default function App() {
             setModal(null);
             if (changed) {
               notify(tr(lang, dreamSteps.some((step) => step.archived) ? 'goalChanged' : 'goalDirectionChanged'), 'info');
-              void runTaskBreakdown(next, true);
+
             }
           }}
           onClose={() => setModal(null)}

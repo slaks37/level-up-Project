@@ -109,11 +109,11 @@ export const AgnesCopilotWorkspace: React.FC<AgnesCopilotWorkspaceProps> = ({
       buildScopedAgnesContext(
         modeId,
         {
-          goal: player.goal,
+          goal: activeStep?.dreamGoal || player.goal,
           profession: player.profession,
           pathwayId: player.pathwayId,
-          activeDreamStepTitle: activeStep?.title,
-          pendingQuestTitles: player.quests.filter((q) => !q.completed).map((q) => q.title),
+          activeDreamStepTitle: activeStep?.actions?.find(a=>!activeStep.completedActions?.includes(a)) || activeStep?.title,
+          pendingQuestTitles: player.quests.filter((q) => !q.completed && (!q.dreamStepId || q.dreamStepId === activeStep?.id)).map((q) => q.title),
           privateJournalNotes,
           healthMetrics,
           calendarEventTitles,

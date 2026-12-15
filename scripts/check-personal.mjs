@@ -124,7 +124,7 @@ async function newPage(videoName, { mobile = false, date = morning, record = fal
     ...(record ? { recordVideo: { dir: join(output, 'raw'), size: viewport } } : {}),
   });
   await context.route(`${url}/api/health`, (route) => route.fulfill({ json: {
-    ok: true, proxyMode: 'uat-fixture', sharedAiConfigured: true, enabled: true, model: 'uat-fixture', dailyLimit: 20,
+    ok: true, proxyMode: 'uat-fixture', sharedAiConfigured: true, enabled: true, model: 'uat-fixture', dailyLimit: 1000,
   } }));
   const page = await context.newPage();
   contexts.set(context, { page, videoName });
@@ -200,7 +200,7 @@ try {
       serverWallet: false, myValueRedemption: false, ecosystemSync: false, cohortAllowlist: [],
     });
     batch.set(db.doc('appConfig/aiPublic'), {
-      enabled: true, providerName: 'Agnes test', model: 'uat-fixture', dailyLimit: 20,
+      enabled: true, providerName: 'Agnes test', model: 'uat-fixture', dailyLimit: 1000,
       proxyConfigured: true, maintenanceNotice: '',
     });
     await batch.commit();
@@ -230,6 +230,7 @@ try {
   let aiUnavailable = false;
   await desktop.context.route('**/api/ai/chat', async (route) => {
     const body = route.request().postDataJSON();
+    assert.ok(route.request().headers().authorization?.startsWith('Bearer '))
     aiRequests.push(body);
     if (aiUnavailable) return route.fulfill({ status: 503, json: { error: 'UAT mock unavailable' } });
     const steps = body.breakdown.tasks.map(({ id }) => ({ id, actions: [
@@ -318,15 +319,59 @@ try {
   await navigation(page,'Impian').click()
   await shot('dream')
   assert.equal(await page.locator('.dream-choice').count(),3)
+  const chat=page.locator('.dream-conversation')
+  await chat.getByText('Masih mencari ide',{exact:true}).click()
+  const reply=async value=>{
+    await chat.getByRole('textbox').fill(value)
+    await chat.getByRole('button',{name:'Lanjut',exact:true}).click()
+  }
+  await reply('membuat kue')
+  await until(async()=> (await document(profilePath)).dreamSteps[0].coach?.answers.strength==='membuat kue','answer missing')
+  await page.reload({waitUntil:'domcontentloaded'})
+  await chat.getByText(/Siapa yang paling mudah/).waitFor()
+  for(const value of ['pekerja kantor','sulit mencari camilan','paket kue','hemat waktu','kantin','pesan singkat','Rp 25000','memanggang','oven','sendiri','tepung']) await reply(value)
+  await until(async()=> (await document(profilePath)).dreamSteps[0].coach?.answers.cost==='tepung','cost missing')
+  assert.equal((await document(profilePath)).dreamSteps[0].coach.answers.people,'pekerja kantor')
+  assert.equal(aiRequests.length,0)
+  await chat.getByText('Susun langkahku',{exact:true}).click()
+  await until(async()=> (await document(profilePath)).dreamSteps[0].coach?.ready,'plan missing')
+  assert.equal((await document(profilePath)).dreamSteps[0].completedMinutes,0)
+  await until(async()=> (await document(profilePath)).dreamSteps[0].aiSuggested,'AI suggestion not saved')
+  assert.equal(aiRequests.length,1)
+  const sent=aiRequests[0]
+  assert.equal(sent.feature,'roadmap')
+  assert.deepEqual(Object.keys(sent.breakdown).sort(),['goal','language','tasks'])
+  assert.equal(sent.breakdown.tasks.length,5)
+  assert(!/badan yang kekar|anak 4|membuat kue|hopeful|Push-up|answers|@example/.test(JSON.stringify(sent)))
+  await shot('plan')
+  await navigation(page,'Hari Ini').click()
+  await page.locator('.goal-link').getByText(/Tulis satu hasil/).waitFor()
+  await page.locator('.player-reflection').getByText(/Tulis satu hasil/).first().waitFor()
+  await page.locator('.goal-link').click()
+  await button(page,'+ Mulai Sekarang').first().click()
+  await until(async()=> (await document(profilePath)).quests.some(q=>q.coachActionIndex===0),'coach task missing')
+  aiUnavailable=true
+  await button(page,'Rinci langkah dengan Level Up Coach').click()
+  await page.getByText(/Level Up Coach belum tersedia/).first().waitFor()
+  assert.equal((await document(profilePath)).dreamSteps[0].actions[0],'Tulis satu hasil yang ingin diuji')
+  await chat.getByText('Tinjau jawaban').click()
+  await chat.getByText('Susun tanpa AI').click()
+  await until(async()=> (await document(profilePath)).dreamSteps[0].aiSuggested===false,'local fallback missing')
+  assert.equal(aiRequests.length,2)
+  await until(async()=> (await document(profilePath)).quests.some(q=>q.coachActionIndex===0 && q.title.includes('pekerja kantor')),'task not updated')
+  await shot('local-plan')
   await page.locator('.dream-choice').filter({hasText:'badan yang kekar'}).click()
   await until(async()=> (await document(profilePath)).dreamSteps[0].dreamGoal==='badan yang kekar','focus missing')
   await page.reload({waitUntil:'domcontentloaded'})
   await navigation(page,'Hari Ini').click()
-  await page.locator('.player-reflection').getByText(/Catat latihan terakhir/).first().waitFor({timeout:10000})
+  await page.locator('.player-reflection').getByText(/Bagaimana kebiasaan latihanmu/).first().waitFor({timeout:10000})
   await shot('focus')
   await navigation(page,'Impian').click()
   await page.locator('.dream-choice').filter({hasText:'anak 4'}).click()
+  await chat.getByText(/refleksi pribadi/).waitFor()
+  await page.setViewportSize({width:390,height:844})
   await shot('family')
+  await page.setViewportSize({width:1366,height:890})
   await navigation(page,'Gym').click()
   await shot('gym')
   assert.deepEqual(jsErrors,[])

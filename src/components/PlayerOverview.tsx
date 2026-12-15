@@ -1,3 +1,4 @@
+import {currentInterview} from '../engine/dreamCoach';
 import {
   ArrowRight,
   Check,
@@ -12,7 +13,7 @@ import {
 import type { Language, PlayerProfile, Quest } from '../types';
 import { avatarLevels, avatarProgress } from '../engine/avatarProgress';
 import { getActiveStage, getEffectiveStreak } from '../engine/science';
-import { getCurrentDreamSteps } from '../engine/coaching';
+import { getCurrentDreamSteps,getNextRoadmapAction } from '../engine/coaching';
 import { LifeStage } from './homepage/LifeStage';
 import './player.css';
 
@@ -44,7 +45,9 @@ export function PlayerOverview({ player, lang, dateKey, coin, tasks, dream, add,
   const pending = list.filter((q) => !q.completed);
   const done = list.length - pending.length;
   const allSteps = getCurrentDreamSteps(player);
-  const focused = allSteps.find(s => !s.completed)?.dreamGoal;
+  const active = allSteps.find(s => !s.completed);
+  const prompt=active && currentInterview(player,active,lang);
+  const focused = active?.dreamGoal;
   const steps = focused ? allSteps.filter(s => s.dreamGoal === focused) : allSteps;
   const finished = steps.filter((step) => step.completed).length;
   const date = new Date(dateKey + 'T12:00:00').toLocaleDateString(id ? 'id-ID' : 'en-US', {
@@ -168,10 +171,10 @@ export function PlayerOverview({ player, lang, dateKey, coin, tasks, dream, add,
           <Compass />
           <span>
             <small>
-              {id ? 'Peta Impian' : 'Dream Map'}
+              {prompt ? (id?'Lanjut ngobrol dengan Coach':'Continue with Coach') : id ? 'Peta Impian' : 'Dream Map'}
               {steps.length > 0 && ` · ${finished}/${steps.length}`}
             </small>
-            <strong>{focused || player.goal || (id ? 'Tentukan tujuanmu' : 'Choose your goal')}</strong>
+            <strong>{prompt?.text || (active && getNextRoadmapAction(active,lang)) || focused || player.goal || (id ? 'Tentukan tujuanmu' : 'Choose your goal')}</strong>
           </span>
           <ArrowRight size={17} />
         </button>

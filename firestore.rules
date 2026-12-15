@@ -61,7 +61,7 @@ rules_version = '2';
 //    Access: authenticated `get`, admin `list`/`create`/`update`, no `delete`.
 //    Document 'aiPublic' fields (all 8 required; strict hasOnly):
 //      - enabled: bool, providerName: string (1..60), model: string (1..80),
-//        dailyLimit: int (0..500), proxyConfigured: bool,
+//        dailyLimit: int (0..1000), proxyConfigured: bool,
 //        maintenanceNotice: string (0..300), updatedAt: timestamp, updatedBy: string (1..128)
 //    Document 'coinEconomy' fields (all 18 required; strict hasOnly):
 //      - coinName (1..60), coinSymbol (1..16),
@@ -90,7 +90,7 @@ rules_version = '2';
 //      - 'coinPartner': admin ONLY `get`/`create`/`update`; no `list`/`delete`.
 //    Document 'aiProvider' fields (all 7 required; strict hasOnly):
 //      - baseUrl (1..300; ^https?://.+$), model (1..80), apiKey (0..500),
-//        enabled: bool, dailyLimit: int (0..500), updatedAt: timestamp, updatedBy (1..128)
+//        enabled: bool, dailyLimit: int (0..1000), updatedAt: timestamp, updatedBy (1..128)
 //    Document 'coinPartner' fields (all 7 required; strict hasOnly):
 //      - partnerName (0..80), merchantId (0..120), apiEndpoint (0..300; empty or http(s) URL),
 //        apiKey (0..500), webhookSecret (0..500), updatedAt: timestamp, updatedBy (1..128)
@@ -551,7 +551,7 @@ service cloud.firestore {
         data.enabled is bool &&
         isValidString(data.providerName, 1, 60) &&
         isValidString(data.model, 1, 80) &&
-        isIntInRange(data.dailyLimit, 0, 500) &&
+        isIntInRange(data.dailyLimit, 0, 1000) &&
         data.proxyConfigured is bool &&
         isValidString(data.maintenanceNotice, 0, 300) &&
         data.updatedAt is timestamp &&
@@ -644,7 +644,7 @@ service cloud.firestore {
         isValidString(data.model, 1, 80) &&
         isValidString(data.apiKey, 0, 500) &&
         data.enabled is bool &&
-        isIntInRange(data.dailyLimit, 0, 500) &&
+        isIntInRange(data.dailyLimit, 0, 1000) &&
         data.updatedAt is timestamp &&
         isValidString(data.updatedBy, 1, 128);
     }

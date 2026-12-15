@@ -1,3 +1,4 @@
+import {currentInterview} from './dreamCoach';
 import type { CalendarEvent } from '../services/googleCalendar';
 import type { Language, PlayerProfile } from '../types';
 import { getActiveDreamStep, getNextRoadmapAction } from './coaching';
@@ -121,13 +122,15 @@ export function createDailyReflection({ owner, player, evidence, events, dateKey
   const achievement = shortLine(evidence.completed[0]);
   const plan = shortLine(evidence.plan);
   const step = getActiveDreamStep(player);
+  const prompt = step && currentInterview(player,step,lang);
   const action = step && getNextRoadmapAction(step, lang);
   const nextFocus = shortLine(player.career?.projectStatus === 'blocked' && player.career.project
     ? player.career.project : step && step.completedMinutes > 0 ? step.title : player.goal);
   let context = '';
-  if (step?.dreamGoal) context = id ? `Fokus hari ini adalah “${step.dreamGoal}”. ${action || step.title}` :
-    `Today's focus is “${step.dreamGoal}”. ${action || step.title}`;
-  else if (!step && player.dreamSteps.some(s => s.dreamGoal && !s.archived)) context = id ? 'Semua tahap sudah ditandai selesai. Bandingkan hasil nyatamu dengan setiap impian.' : 'All stages are checked off. Compare your actual results with each goal.';
+  if (prompt) context = id ? 'Luangkan waktu untuk mengenali titik awalmu di Peta Impian.' : 'Explore your starting point in the Dream Map.';
+  else if (step && (step.dreamGoal || player.dreamSteps.some(s=>!s.archived && s.coach?.ready))) context = id ? `Fokus hari ini adalah “${step.dreamGoal || player.goal}”. ${action || step.title}` :
+    `Today's focus is “${step.dreamGoal || player.goal}”. ${action || step.title}`;
+  else if (!step && player.dreamSteps.some(s => (s.dreamGoal || s.coach?.ready) && !s.archived)) context = id ? 'Semua tahap sudah ditandai selesai. Bandingkan hasil nyatamu dengan setiap impian.' : 'All stages are checked off. Compare your actual results with each goal.';
   else if (achievement) context = id ? `Kamu sudah mencatat “${achievement}”. Hargai usaha yang membawamu sampai ke sana.` :
     `You recorded “${achievement}.” Take a moment to appreciate the effort that got you there.`;
   else if (plan) context = id ? `Untuk rencana “${plan}”, pilih bagian yang sanggup kamu jalani hari ini.` :
@@ -150,7 +153,7 @@ export function createDailyReflection({ owner, player, evidence, events, dateKey
   const opening = /^(Tuhan|God)\b/.test(message) ? message : message[0].toLowerCase() + message.slice(1);
   return {
     message: [name ? `${name}, ${opening}` : message, personal, condition, context].filter(Boolean).join(' '),
-    question: player.dreamSteps.some(s => !s.archived && s.dreamGoal)
+    question: prompt ? prompt.text : player.dreamSteps.some(s => !s.archived && (s.dreamGoal || s.coach?.ready))
       ? (id ? 'Apa bukti kemajuan yang bisa kamu catat hari ini?' : 'What evidence of progress can you record today?') : question,
     prayer: `${startPrayer} ${closingPrayer}`,
   };
