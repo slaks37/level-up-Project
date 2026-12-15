@@ -623,7 +623,71 @@ export default function App() {
     (import.meta.env.VITE_AI_PROXY_URL || sharedAIConfig?.proxyConfigured)));
 
   const runTaskBreakdown = async (profile: PlayerProfile, silent = false) => {
-    if (!hasTaskBreakdown || !navigator.onLine || !getActiveDreamStep(profile)) return;
+    if (!getActiveDreamStep(profile)) return;
+    const applyLocalDigestBreakdown = () => {
+      const latest = playerRef.current ?? profile;
+      const digested = createDefaultDreamSteps(
+        latest.goal,
+        latest.profession,
+        latest.targetLevel,
+        latest.dailyBreakdown,
+        lang
+      );
+      let activeIdx = 0;
+      let changed = false;
+      const dreamSteps = latest.dreamSteps.map((step) => {
+        if (step.archived || step.completed) return step;
+        const blueprint = digested[activeIdx] || digested[digested.length - 1];
+        activeIdx += 1;
+        if (!blueprint) return step;
+        const untouched = step.completedMinutes === 0 && !(step.completedActions?.length);
+        const preserved = new Set(step.completedActions || []);
+        const nextActions = [...new Set([...preserved, ...(blueprint.actions || [])])].slice(0, 6);
+        const isGenericOld =
+          /^Riset & susun rencana detail|^Kuasai alat & alur kerja|^Buat karya \/ hasil nyata|^Ukur hasil, perbaiki|^Perbesar skala & wujudkan|^Research & map concrete|^Master core daily workflow|^Build & launch first real|^Evaluate metrics, fix|^Scale up & achieve/i.test(
+            step.title
+          );
+        const nextTitle = untouched && isGenericOld ? blueprint.title : step.title;
+        const nextPhase = untouched && isGenericOld ? blueprint.phase : step.phase;
+        const nextSkill = untouched && isGenericOld ? blueprint.skillName : step.skillName;
+        const nextTip = untouched && isGenericOld ? blueprint.coachTip : step.coachTip;
+        const nextDim = step.dimension || blueprint.dimension;
+        const oldActions = step.actions || [];
+        if (
+          nextTitle !== step.title ||
+          nextDim !== step.dimension ||
+          nextActions.length !== oldActions.length ||
+          nextActions.some((a, i) => a !== oldActions[i])
+        ) {
+          changed = true;
+          return {
+            ...step,
+            phase: nextPhase,
+            title: nextTitle,
+            skillName: nextSkill,
+            coachTip: nextTip,
+            dimension: nextDim,
+            actions: nextActions,
+          };
+        }
+        return step;
+      });
+      if (changed) commitPlayerChange({ ...latest, dreamSteps });
+      if (!silent) {
+        notify(
+          changed
+            ? (lang === 'id' ? 'Tujuan dicerna otomatis menjadi tahap & langkah kecil siap kerjakan.' : 'Goal automatically digested into tailored milestones and small steps.')
+            : (lang === 'id' ? 'Langkah kecil dari tujuanmu sudah siap dikerjakan.' : 'Your tailored small steps are ready to use.'),
+          changed ? 'success' : 'info'
+        );
+      }
+    };
+
+    if (!hasTaskBreakdown || !navigator.onLine) {
+      applyLocalDigestBreakdown();
+      return;
+    }
+
     const request = ++breakdownRequest.current;
     const uid = cloudUserRef.current?.uid;
     setIsGeneratingRoadmap(true);
@@ -2000,7 +2064,7 @@ export default function App() {
                   lang={lang}
                   isGeneratingRoadmap={isGeneratingRoadmap}
                   focusNote={focus?.note ?? ''}
-                  canBreakDown={hasTaskBreakdown && Boolean(getActiveDreamStep(player))}
+                  canBreakDown={Boolean(getActiveDreamStep(player))}
                   onGenerateRoadmap={() => void runTaskBreakdown(player)}
                   onEditDream={() => setModal({ type: 'editDream' })}
                   onAddStep={() => setModal({ type: 'addStep' })}

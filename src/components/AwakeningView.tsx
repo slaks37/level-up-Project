@@ -11,7 +11,8 @@ import {
 import type { Gender, Language, ProfessionPreset } from '../types';
 import { PROFESSIONS_DB } from '../data/professions';
 import { tr } from '../data/i18n';
-import { calculateBiometrics, playSFX, type CreateProfileInput } from '../engine/science';
+import { calculateBiometrics, computeDailyDurationBreakdown, playSFX, type CreateProfileInput } from '../engine/science';
+import { GoalBreakdownPreview } from './GoalBreakdownPreview';
 
 import { CareerFields, GymFields } from './CoachPanels';
 import { defaultCareer, defaultGym } from '../engine/coaching';
@@ -67,6 +68,11 @@ export const AwakeningView: React.FC<AwakeningViewProps> = ({
   const bioPreview = useMemo(
     () => calculateBiometrics(age, height, weight, gender, lang),
     [age, height, weight, gender, lang]
+  );
+
+  const breakdownPreview = useMemo(
+    () => computeDailyDurationBreakdown(dailyBudget, bioPreview),
+    [dailyBudget, bioPreview]
   );
 
   const filteredProfessions = useMemo(() => {
@@ -402,6 +408,13 @@ export const AwakeningView: React.FC<AwakeningViewProps> = ({
                 onChange={(e) => setGoal(e.target.value)}
                 placeholder={tr(lang, 'goalPlaceholder')}
                 className="w-full px-3.5 py-2.5 rounded bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-600 transition text-sm font-medium"
+              />
+              <GoalBreakdownPreview
+                goal={goal}
+                profession={isCustomProf ? customProfName : selectedPreset.name}
+                targetLevel={targetLevel}
+                dailyBreakdown={breakdownPreview}
+                lang={lang}
               />
             </div>
 

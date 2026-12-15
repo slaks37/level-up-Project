@@ -32,6 +32,7 @@ import { tr } from '../data/i18n';
 import { DEFAULT_COIN_ECONOMY, getActiveStage, getEffectiveStreak, getTodayDateKey } from '../engine/science';
 import { getCurrentDreamSteps, getRoadmapActions, type DailyTaskSuggestion } from '../engine/coaching';
 import { getDimensionLabel, inferQuestDimension } from '../engine/v2/dimensions';
+import { analyzeGoalText, getGoalDomainLabel } from '../engine/goalBreakdown';
 import type { EvidenceRecord } from '../engine/v2/evidence';
 import { PromoNewsPanel } from './PromoNewsPanel';
 
@@ -271,6 +272,8 @@ export const DreamRoadmapPanel: React.FC<{
   const totalSteps = Math.max(1, currentSteps.length);
   const completedSteps = currentSteps.filter((s) => s.completed).length;
   const pct = Math.round((completedSteps / totalSteps) * 100);
+  const goalDigest = analyzeGoalText(player.goal, player.profession, lang);
+  const firstActiveStepId = currentSteps.find((s) => !s.completed)?.id;
 
   const proximityText = currentSteps.length === 0 ? tr(lang, 'emptyDream') :
     pct === 100
@@ -339,6 +342,29 @@ export const DreamRoadmapPanel: React.FC<{
               <Compass className="w-3.5 h-3.5 text-sky-600 flex-shrink-0 mt-0.5" />
               <span className="min-w-0 break-words">{focusNote}</span>
             </div>
+
+            {goalDigest.summaryLine && (
+              <div className="mt-2 rounded bg-sky-50/90 border border-sky-200 px-2.5 py-2 text-[11px] text-sky-950 space-y-1">
+                <p className="font-semibold">{goalDigest.summaryLine}</p>
+                <div className="flex flex-wrap gap-1">
+                  {goalDigest.domains.map((domain) => (
+                    <span key={domain} className="rounded bg-white px-1.5 py-0.5 font-mono text-[9px] font-bold text-indigo-900 border border-indigo-200">
+                      {getGoalDomainLabel(domain, lang)}
+                    </span>
+                  ))}
+                  {goalDigest.metrics.map((metric) => (
+                    <span key={metric} className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-900">
+                      {metric}
+                    </span>
+                  ))}
+                  {goalDigest.timeframe && (
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-900">
+                      {goalDigest.timeframe}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="mt-2.5">
               <div className="flex justify-between text-[11px] font-semibold mb-1 gap-2">
@@ -463,6 +489,28 @@ export const DreamRoadmapPanel: React.FC<{
                           )}
                         </div>
                       )}
+                    {step.id === firstActiveStepId && !step.completed && (() => {
+                      const actions = getRoadmapActions(step, lang);
+                      const nextAction = actions.find((a) => !step.completedActions?.includes(a.slice(0, 140))) || actions[0];
+                      if (!nextAction) return null;
+                      const alreadyLinked = player.quests.some((q) => q.title === nextAction.slice(0, 140) && q.dreamStepId === step.id);
+                      return (
+                        <div className="mt-2 rounded border border-sky-200 bg-sky-50/80 px-2.5 py-1.5 text-[11px] text-sky-950 flex flex-wrap items-center justify-between gap-2">
+                          <span className="min-w-0 flex-1 break-words">
+                            <strong>{lang === 'id' ? 'Langkah pertama: ' : 'Next step: '}</strong>
+                            {nextAction}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={alreadyLinked}
+                            onClick={() => onAddRoadmapTask(step, nextAction)}
+                            className="shrink-0 rounded bg-sky-700 px-2 py-1 font-mono text-[10px] font-bold text-white hover:bg-sky-800 disabled:bg-slate-300 disabled:text-slate-600"
+                          >
+                            {alreadyLinked ? (lang === 'id' ? 'Sudah di Tugas' : 'In Tasks') : (lang === 'id' ? '+ Mulai Sekarang' : '+ Start Now')}
+                          </button>
+                        </div>
+                      );
+                    })()}
                     <details className="mt-2 rounded border border-slate-200 bg-white p-2 text-xs">
                       <summary className="cursor-pointer font-bold text-sky-900">{lang === 'id' ? 'Lihat langkah kecil' : 'See small steps'}</summary>
                       <ol className="mt-1 list-decimal space-y-2 break-words pl-4">

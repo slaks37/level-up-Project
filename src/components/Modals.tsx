@@ -27,7 +27,8 @@ import type {
 import { tr } from '../data/i18n';
 import { activityMessage } from '../data/journeyCopy';
 import type { summarizeActivityDay } from '../engine/dailyPlan';
-import { computeScientificStatGains, DEFAULT_COIN_ECONOMY } from '../engine/science';
+import { computeDailyDurationBreakdown, computeScientificStatGains, DEFAULT_COIN_ECONOMY } from '../engine/science';
+import { GoalBreakdownPreview } from './GoalBreakdownPreview';
 
 export const ModalShell: React.FC<{
   title: string;
@@ -388,6 +389,14 @@ export const EditDreamModal: React.FC<{
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
             className="w-full px-3 py-2 rounded border border-slate-300 text-sm"
+          />
+          <GoalBreakdownPreview
+            goal={goal}
+            profession={player.profession}
+            targetLevel={targetLevel}
+            dailyBreakdown={computeDailyDurationBreakdown(dailyBudget, player.bio)}
+            lang={lang}
+            compact
           />
         </div>
         <div className="grid grid-cols-2 gap-2.5">
