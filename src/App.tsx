@@ -135,6 +135,21 @@ import {
   ScienceModal,
 } from './components/Modals';
 import { ToastContainer } from './components/ToastContainer';
+import {
+  DEFAULT_WEARABLE_CONFIG,
+  getDueReminders,
+  loadLocalCommitments,
+  loadLocalWearableConfig,
+  type PersonalCommitment,
+  type WearableDeviceConfig,
+} from './engine/commitments';
+import {
+  deleteUserCommitment,
+  fetchUserCommitments,
+  fetchUserWearableConfig,
+  saveUserCommitment,
+  saveUserWearableConfig,
+} from './services/platformService';
 import { appTabForPath, appTabPaths, ADMIN_HOST, ADMIN_URL, isAdminPath, PUBLIC_HOST, PUBLIC_URL } from './routes';
 
 const AdminDashboard = lazy(() =>
@@ -164,8 +179,20 @@ const AgnesCopilotWorkspace = lazy(() =>
 const LandingHomepage = lazy(() =>
   import('./components/LandingHomepage').then((module) => ({ default: module.LandingHomepage }))
 );
+const ReflectionsWorkspace = lazy(() =>
+  import('./components/ReflectionsWorkspace').then((module) => ({ default: module.ReflectionsWorkspace }))
+);
+const WellbeingLibraryWorkspace = lazy(() =>
+  import('./components/WellbeingLibraryWorkspace').then((module) => ({ default: module.WellbeingLibraryWorkspace }))
+);
+const CommunityWorkspace = lazy(() =>
+  import('./components/CommunityWorkspace').then((module) => ({ default: module.CommunityWorkspace }))
+);
+const CommitmentsWearableWorkspace = lazy(() =>
+  import('./components/CommitmentsWearableWorkspace').then((module) => ({ default: module.CommitmentsWearableWorkspace }))
+);
 
-type ActiveWorkspace = 'today' | 'academy' | 'studio' | 'agnes';
+type ActiveWorkspace = 'today' | 'academy' | 'studio' | 'agnes' | 'reflections' | 'library' | 'community' | 'commitments';
 
 type ActiveModal =
   | null
@@ -233,6 +260,9 @@ export default function App() {
   const [featureFlags, setFeatureFlags] = useState<FeatureFlagsConfig>(() => ({ ...DEFAULT_FEATURE_FLAGS }));
   const [privacySettings, setPrivacySettings] = useState<UserPrivacySettings>(() => loadLocalPrivacySettings());
   const [activeWorkspace, setActiveWorkspace] = useState<ActiveWorkspace>('today');
+  const [commitments, setCommitments] = useState<PersonalCommitment[]>([]);
+  const [wearableConfig, setWearableConfig] = useState<WearableDeviceConfig>({ ...DEFAULT_WEARABLE_CONFIG });
+  const firedRemindersRef = useRef<Set<string>>(new Set());
   const [studioInitialTool, setStudioInitialTool] = useState<StudioCanvasId | undefined>(undefined);
   const [evidenceList, setEvidenceList] = useState<EvidenceRecord[]>(() => loadLocalEvidence());
   const [coinConfig, setCoinConfig] = useState<CoinEconomyConfig>(() => ({ ...DEFAULT_COIN_ECONOMY }));
@@ -1291,6 +1321,116 @@ export default function App() {
 
   useEffect(() => {
     if (isAdminView) return;
+    setCommitments(loadLocalCommitments(journal.key));
+    setWearableConfig(loadLocalWearableConfig(journal.key));
+    let active = true;
+    void fetchUserCommitments(journal.key, cloudUser?.uid).then((list) => {
+      if (active) setCommitments(list);
+    });
+    void fetchUserWearableConfig(journal.key, cloudUser?.uid).then((cfg) => {
+      if (active) setWearableConfig(cfg);
+    });
+    return () => {
+      active = false;
+    };
+  }, [journal.key, cloudUser?.uid, isAdminView]);
+
+  // Active PWA & Smartwatch-mirrored reminder dispatcher
+  useEffect(() => {
+    if (isAdminView || !player || commitments.length === 0) return;
+    const checkDue = () => {
+      const current = new Date();
+      const due = getDueReminders(commitments, current, wearableConfig);
+      const minuteBucket = `${current.getFullYear()}-${current.getMonth()}-${current.getDate()}-${current.getHours()}:${current.getMinutes()}`;
+      for (const item of due) {
+        const key = `${item.id}:${minuteBucket}`;
+        if (firedRemindersRef.current.has(key)) continue;
+        firedRemindersRef.current.add(key);
+        const msg = langRef.current === 'id'
+          ? `Pengingat komitmen: ${item.title}`
+          : `Commitment reminder: ${item.title}`;
+        notify(msg, 'info');
+        if (
+          wearableConfig.mirrorViaPwaPush &&
+          typeof Notification !== 'undefined' &&
+          Notification.permission === 'granted'
+        ) {
+          try {
+            new Notification('Level Up Reminder', { body: item.title });
+          } catch {
+            // ignore notification errors in restricted contexts
+          }
+        }
+      }
+    };
+    checkDue();
+    const timer = window.setInterval(checkDue, 30_000);
+    return () => window.clearInterval(timer);
+  }, [commitments, wearableConfig, isAdminView, player, notify]);
+
+  const handleAddCommitment = (item: PersonalCommitment) => {
+    const next = [item, ...commitments.filter((c) => c.id !== item.id)];
+    setCommitments(next);
+    void saveUserCommitment(journal.key, item, next, cloudUser?.uid);
+    notify(lang === 'id' ? 'Komitmen pribadi ditambahkan.' : 'Personal commitment saved.', 'success');
+  };
+
+  const handleQuickCreateCommitment = (title: string, dimension: DevelopmentDimension, note = '') => {
+    const nowTs = Date.now();
+    handleAddCommitment({
+      id: `cmt-${nowTs}`,
+      title: title.slice(0, 140),
+      note: note.slice(0, 260),
+      dimension,
+      cadence: 'daily',
+      reminderTime: '08:00',
+      reminderEnabled: true,
+      sendToSmartwatch: true,
+      targetDaysPerWeek: 7,
+      completedDates: [],
+      createdAt: nowTs,
+      updatedAt: nowTs,
+    });
+  };
+
+  const handleToggleCommitmentToday = (commitmentId: string) => {
+    let changed: PersonalCommitment | null = null;
+    const next = commitments.map((item) => {
+      if (item.id !== commitmentId) return item;
+      const done = item.completedDates.includes(dateKey);
+      changed = {
+        ...item,
+        completedDates: done
+          ? item.completedDates.filter((d) => d !== dateKey)
+          : [...item.completedDates, dateKey],
+        updatedAt: Date.now(),
+      };
+      return changed;
+    });
+    setCommitments(next);
+    if (changed) void saveUserCommitment(journal.key, changed, next, cloudUser?.uid);
+  };
+
+  const handleDeleteCommitment = (commitmentId: string) => {
+    const next = commitments.filter((c) => c.id !== commitmentId);
+    setCommitments(next);
+    void deleteUserCommitment(journal.key, commitmentId, next, cloudUser?.uid);
+  };
+
+  const handleSaveWearableConfig = (next: WearableDeviceConfig) => {
+    setWearableConfig(next);
+    void saveUserWearableConfig(journal.key, next, cloudUser?.uid);
+  };
+
+  const openWellbeingWorkspace = (workspace: 'reflections' | 'library' | 'community' | 'commitments') => {
+    setMobileTab('perks');
+    setActiveWorkspace(workspace);
+    if (window.location.pathname !== appTabPaths.perks) window.history.pushState({}, '', appTabPaths.perks);
+    window.scrollTo({ top: 0 });
+  };
+
+  useEffect(() => {
+    if (isAdminView) return;
     const owner = journal.key;
     const events = readImportedCalendar(owner);
     setAgenda({ owner, events, source: events.length ? 'ics' : 'none' });
@@ -1669,8 +1809,12 @@ export default function App() {
               </div>
             )}
             {mobileTab === 'perks' && <div className="anime-panel flex flex-wrap gap-2 p-2">
-              <button type="button" onClick={() => setActiveWorkspace('today')} className="rounded bg-slate-100 px-3 py-2 text-sm">{lang === 'id' ? 'Hadiah & berita' : 'Rewards & news'}</button>
-              {agnesV2On && <button type="button" onClick={() => setActiveWorkspace('agnes')} className="rounded bg-sky-50 px-3 py-2 text-sm">Level Up Coach</button>}
+              <button type="button" onClick={() => setActiveWorkspace('today')} className={`rounded px-3 py-2 text-sm ${activeWorkspace === 'today' ? 'bg-slate-900 text-white' : 'bg-slate-100'}`}>{lang === 'id' ? 'Hadiah & berita' : 'Rewards & news'}</button>
+              <button type="button" onClick={() => setActiveWorkspace('reflections')} className={`rounded px-3 py-2 text-sm ${activeWorkspace === 'reflections' ? 'bg-indigo-700 text-white' : 'bg-indigo-50 text-indigo-950'}`}>{lang === 'id' ? 'Refleksi 7D' : '7D Reflections'}</button>
+              <button type="button" onClick={() => setActiveWorkspace('library')} className={`rounded px-3 py-2 text-sm ${activeWorkspace === 'library' ? 'bg-sky-700 text-white' : 'bg-sky-50 text-sky-950'}`}>{lang === 'id' ? 'Bacaan & Musik' : 'Readings & Music'}</button>
+              <button type="button" onClick={() => setActiveWorkspace('community')} className={`rounded px-3 py-2 text-sm ${activeWorkspace === 'community' ? 'bg-emerald-700 text-white' : 'bg-emerald-50 text-emerald-950'}`}>{lang === 'id' ? 'Komunitas' : 'Community'}</button>
+              <button type="button" onClick={() => setActiveWorkspace('commitments')} className={`rounded px-3 py-2 text-sm ${activeWorkspace === 'commitments' ? 'bg-amber-700 text-white' : 'bg-amber-50 text-amber-950'}`}>{lang === 'id' ? 'Komitmen & Jam' : 'Commitments & Watch'}</button>
+              {agnesV2On && <button type="button" onClick={() => setActiveWorkspace('agnes')} className={`rounded px-3 py-2 text-sm ${activeWorkspace === 'agnes' ? 'bg-sky-800 text-white' : 'bg-sky-50'}`}>Level Up Coach</button>}
               <button type="button" onClick={() => setModal({type:'settings',tab:'app'})} className="rounded bg-slate-100 px-3 py-2 text-sm">{lang === 'id' ? 'Pengaturan' : 'Settings'}</button>
             </div>}
             {mobileTab === 'gym' ? (
@@ -1680,6 +1824,53 @@ export default function App() {
                   legacyPanel={<GymCoach player={displayPlayer ?? player} lang={lang} evidence={evidence} records={journal.records}
                     coinConfig={coinConfig} onEdit={() => setModal({type:'coachSetup',section:'gym'})}
                     onAdd={addCoachQuest} onCompleteQuest={quest=>setModal({type:'completeQuest',quest})} />} />
+              </Suspense>
+            ) : activeWorkspace === 'reflections' ? (
+              <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-slate-600">{lang === 'id' ? 'Memuat Refleksi 7 Dimensi…' : 'Loading 7D Reflections…'}</div>}>
+                <ReflectionsWorkspace
+                  owner={journal.key}
+                  uid={cloudUser?.uid}
+                  lang={lang}
+                  onCreateCommitment={handleQuickCreateCommitment}
+                  onAddQuest={(q) => addCoachQuest({ ...q, id: `q_ref_${Date.now()}`, completed: false })}
+                  onNotify={notify}
+                />
+              </Suspense>
+            ) : activeWorkspace === 'library' ? (
+              <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-slate-600">{lang === 'id' ? 'Memuat Bacaan & Musik…' : 'Loading Readings & Music…'}</div>}>
+                <WellbeingLibraryWorkspace
+                  player={player}
+                  uid={cloudUser?.uid}
+                  userEmail={cloudUser?.email || ''}
+                  lang={lang}
+                  onAddQuest={(q) => addCoachQuest({ ...q, id: `q_lib_${Date.now()}`, completed: false })}
+                  onNotify={notify}
+                />
+              </Suspense>
+            ) : activeWorkspace === 'community' ? (
+              <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-slate-600">{lang === 'id' ? 'Memuat Komunitas…' : 'Loading Community…'}</div>}>
+                <CommunityWorkspace
+                  owner={journal.key}
+                  uid={cloudUser?.uid}
+                  player={player}
+                  lang={lang}
+                  onNotify={notify}
+                />
+              </Suspense>
+            ) : activeWorkspace === 'commitments' ? (
+              <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-slate-600">{lang === 'id' ? 'Memuat Komitmen & Smartwatch…' : 'Loading Commitments & Smartwatch…'}</div>}>
+                <CommitmentsWearableWorkspace
+                  lang={lang}
+                  dateKey={dateKey}
+                  proxyBaseUrl={aiConfig.proxyBaseUrl || ''}
+                  commitments={commitments}
+                  wearable={wearableConfig}
+                  onAddCommitment={handleAddCommitment}
+                  onToggleCommitmentToday={handleToggleCommitmentToday}
+                  onDeleteCommitment={handleDeleteCommitment}
+                  onSaveWearable={handleSaveWearableConfig}
+                  onNotify={notify}
+                />
               </Suspense>
             ) : activeWorkspace === 'academy' && academyOn ? (
               <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-slate-600">Loading LevelUp Academy...</div>}>
@@ -1745,8 +1936,27 @@ export default function App() {
             {journal.syncError && <p role="status" className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
               {lang === 'id' ? 'Jurnal tersimpan di perangkat. Sinkronisasi Cloud sedang bermasalah.' : 'Journal is on this device. Cloud sync is currently unavailable.'}
             </p>}
-            {reflection && <div className={mobileTab === 'status' ? 'block' : 'hidden'}>
+            {reflection && <div className={mobileTab === 'status' ? 'space-y-3 block' : 'hidden'}>
               <DailyReflectionCard lang={lang} reflection={reflection} />
+              <div className="anime-panel flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs">
+                <span className="font-semibold text-slate-700">
+                  {lang === 'id' ? 'Ruang Bertumbuh & Pendamping Harian:' : 'Daily Growth & Companion Spaces:'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  <button type="button" onClick={() => openWellbeingWorkspace('reflections')} className="rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-bold text-indigo-900 hover:bg-indigo-100">
+                    {lang === 'id' ? 'Refleksi 7D & Tematik' : '7D & Thematic Reflections'}
+                  </button>
+                  <button type="button" onClick={() => openWellbeingWorkspace('library')} className="rounded border border-sky-200 bg-sky-50 px-2.5 py-1 font-bold text-sky-900 hover:bg-sky-100">
+                    {lang === 'id' ? 'Bacaan, Musik & RTT' : 'Readings, Music & RTT'}
+                  </button>
+                  <button type="button" onClick={() => openWellbeingWorkspace('community')} className="rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-900 hover:bg-emerald-100">
+                    {lang === 'id' ? 'Komunitas' : 'Community'}
+                  </button>
+                  <button type="button" onClick={() => openWellbeingWorkspace('commitments')} className="rounded border border-amber-200 bg-amber-50 px-2.5 py-1 font-bold text-amber-900 hover:bg-amber-100">
+                    {lang === 'id' ? `Komitmen & Amazfit (${commitments.length})` : `Commitments & Watch (${commitments.length})`}
+                  </button>
+                </div>
+              </div>
             </div>}
             {(isFeatureEnabled(featureFlags, 'awakeningV2', { isInternalStaff: isAdmin }) ||
               isFeatureEnabled(featureFlags, 'pathways', { isInternalStaff: isAdmin }) ||

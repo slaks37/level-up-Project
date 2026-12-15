@@ -16,14 +16,16 @@ rules_version = '2';
 //   - Partner coin secrets (`adminSecrets/coinPartner`) are strictly admin-only
 //     (NOT readable by AI proxy, operators, auditors, or regular users).
 //   - Non-secret app configuration (`appConfig/aiPublic`, `appConfig/coinEconomy`,
-//     `appConfig/featureFlags`) is readable by authenticated users, writable only
-//     by admins, and strictly forbids API keys or secret fields.
+//     `appConfig/featureFlags`, `appConfig/rttIntegration`) is readable by
+//     authenticated users, writable only by admins, and strictly forbids API keys
+//     or secret fields.
 //     `appConfig/featureFlags` enforces the hard invariant that `myValueRedemption`
 //     cannot be enabled unless `serverWallet` is also enabled.
 //   - Tier 1 Privacy Isolation (SEC-02 Remediation):
-//     Sensitive personal data (`journal`, `calendar/latest`, `dailyLogs`) is
-//     strictly owner-only for BOTH reads and writes (inaccessible to admins,
-//     operators, and auditors).
+//     Sensitive personal data (`journal`, `calendar/latest`, `dailyLogs`,
+//     `reflections`, `commitments`, `wearableConfig/settings`) is strictly
+//     owner-only for BOTH reads and writes (inaccessible to admins, operators,
+//     and auditors).
 //   - Privacy & Consent (`users/{userId}/privacy/settings`) is owner-writable only
 //     and readable by owner or verified staff.
 //   - Coaching / Admin Monitoring Data (`users/{userId}`, `profile/main`,
@@ -55,7 +57,7 @@ rules_version = '2';
 //      - updatedAt: timestamp (optional; == request.time on update)
 //
 // 3. Collection: appConfig/{docId}
-//    Document ID: strictly 'aiPublic', 'coinEconomy', or 'featureFlags' (no API keys or secrets)
+//    Document ID: strictly 'aiPublic', 'coinEconomy', 'featureFlags', or 'rttIntegration' (no API keys or secrets)
 //    Access: authenticated `get`, admin `list`/`create`/`update`, no `delete`.
 //    Document 'aiPublic' fields (all 8 required; strict hasOnly):
 //      - enabled: bool, providerName: string (1..60), model: string (1..80),
@@ -75,6 +77,11 @@ rules_version = '2';
 //      - cohortAllowlist: list (size <= 100)
 //      - updatedBy: string (0..128 chars)
 //      - updatedAt: timestamp
+//    Document 'rttIntegration' fields (8 required + 2 optional; strict hasOnly):
+//      - enabled, syncWorkoutsToRtt, syncCommitmentsToRtt: bool
+//      - launchTargetDate: string ('' or YYYY-MM-DD), apiBaseUrl: string ('' or http(s) URL <= 300)
+//      - challengeGoalKm: number (1..100000), announcement: string (0..600)
+//      - updatedAt: int >= 0 or timestamp; optional: updatedBy (1..254), updatedAtServer (timestamp)
 //
 // 4. Collection: adminSecrets/{docId}
 //    Document ID: strictly 'aiProvider' or 'coinPartner' (secret vault)
@@ -141,6 +148,9 @@ rules_version = '2';
 // 8. Collection: users/{userId}/journal/{entryId} (Tier 1 Private)
 //    Document ID: `{dateKey}-{phase}` (checkin) or `{dateKey}-task-{id}` (activity)
 //    Access: strictly owner-only `get`/`list`/`create`/`update`/`delete`.
+//    Optional checkin fields include mealEnjoyment, mealGroups, mood, noteCompleted,
+//    hasVoiceNote (bool), voiceDurationSec (number 0..3600), voiceTranscript (string <= 1200),
+//    hasJournalPhoto (bool), dimensionTag (string <= 40).
 //
 // 9. Collection: users/{userId}/dailyLogs/{dateKey} (Tier 1 Private)
 //    Document ID: {dateKey} matching YYYY-MM-DD (format & month/day range check)
@@ -238,6 +248,61 @@ rules_version = '2';
 //     Document ID: auto-generated server log ID
 //     Access: admin/auditor `get`/`list`; AI proxy `create`; no `update`/`delete`.
 //
+// 26. Collection: users/{userId}/reflections/{reflectionId} (Tier 1 Private)
+//     Document ID: reflection entry ID (== data.id)
+//     Access: STRICTLY owner-only `get`/`list`/`create`/`update`/`delete` (inaccessible to admins/staff).
+//     Fields: id (1..128), kind in ['intro_7d','thematic','deep_dimension'], moduleId (1..64),
+//             title (1..200), dateKey (YYYY-MM-DD), answers (list <= 20), commitmentText (0..500),
+//             createdAt (int >= 0; immutable); optional: dimension (7 enum), scores (map <= 7, vals 1..5),
+//             updatedAt (timestamp or int >= 0), ownerUid (== userId; immutable).
+//
+// 27. Collection: users/{userId}/commitments/{commitmentId} (Tier 1 Private)
+//     Document ID: commitment ID (== data.id)
+//     Access: STRICTLY owner-only `get`/`list`/`create`/`update`/`delete` (private to owner).
+//     Fields: id (1..128), title (1..160), note (0..500), dimension (7 enum),
+//             cadence in ['daily','weekdays','weekly'], reminderTime (HH:mm),
+//             reminderEnabled (bool), sendToSmartwatch (bool), targetDaysPerWeek (int 1..7),
+//             completedDates (list <= 1000 of YYYY-MM-DD), createdAt (int >= 0; immutable),
+//             updatedAt (int >= 0); optional: updatedAtServer (timestamp), ownerUid (== userId; immutable).
+//
+// 28. Collection: users/{userId}/wearableConfig/{docId} (Tier 1 Private)
+//     Document ID: strictly 'settings'
+//     Access: STRICTLY owner-only `get`/`list`/`create`/`update`/`delete` on 'settings'.
+//     Fields: primaryBrand in ['amazfit','garmin','apple_watch'], amazfitEnabled (bool),
+//             amazfitDeviceModel (0..120), amazfitPairTokenMasked (0..64), mirrorViaPwaPush (bool),
+//             quietHoursStart (HH:mm), quietHoursEnd (HH:mm), lastSyncAt (null or int >= 0);
+//             optional: updatedAt (timestamp or int >= 0), ownerUid (== userId; immutable).
+//
+// 29. Collection: articles/{articleId} (Companion Reading CMS)
+//     Access: public/signed-in `read` when status == 'published', or staff all;
+//             admin/operator `create`/`update`; full admin `delete`.
+//
+// 30. Collection: documentation/{docId} (Platform Documentation & SOPs)
+//     Access: authenticated `read` when status == 'published' && audience == 'public', or staff all;
+//             admin/operator `create`/`update`; full admin `delete`.
+//
+// 31. Collection: organizations/{orgId} (B2B Partner Organizations)
+//     Access: staff `read`; admin/operator `create`/`update`; full admin `delete`.
+//
+// 32. Collection: facilitators/{facilitatorId} (Certified Facilitators Directory)
+//     Access: staff `read`; admin/operator `create`/`update`; full admin `delete`.
+//
+// 33. Collection: programRegistrations/{regId} (Thrive at Work & Ride to Thrive Registrations)
+//     Access: applicant owner or staff `read`; authenticated `create` with applicantUid == auth.uid
+//             and status == 'pending'; admin/operator `update`; full admin `delete`.
+//
+// 34. Collection: communityCircles/{circleId} (+ checkins/{checkInId})
+//     Access: authenticated `read`/`create`; authenticated `update` scoped to joining/leaving/touching
+//             (`memberIds`/`memberCount`/`updatedAt`), or circle creator/admin/operator metadata update;
+//             admin/operator `delete`.
+//             Nested checkins: authenticated `read`; `create` with authorUid == auth.uid and cheers == 0;
+//             `update` for +1 cheer (isolated) or own check-in or admin/operator; owner or admin `delete`.
+//
+// 35. Server-Only Platform Collections (Firebase Admin SDK only):
+//     - wearableBridges/{uid}: deny all client read/write (`if false`).
+//     - adminAiTokens/{tokenId}: deny all client read/write (`if false`).
+//     - adminAiAuditLogs/{logId}: admin/auditor `get`/`list`; deny all client writes.
+//
 // Note: Because users/{userId} may be synced independently in offline-first
 // mode, subcollections do not require the parent users/{userId} document to
 // exist. Timestamps are validated by type rather than request.time equality
@@ -286,6 +351,7 @@ service cloud.firestore {
     }
 
     function isAdmin() { return staffRole() == 'admin'; }
+    function canOperate() { return staffRole() in ['admin', 'operator']; }
     function isStaff() { return staffRole() in ['admin', 'operator', 'auditor']; }
     function canAuditAI() { return staffRole() in ['admin', 'auditor']; }
 
@@ -378,6 +444,17 @@ service cloud.firestore {
     function isValidDateKey(dateKey) {
       return dateKey is string &&
         dateKey.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function isValidHHMM(val) {
+      return val is string &&
+        val.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    function isValidDimension(val) {
+      return val is string && val in [
+        'PURPOSE', 'HEALTH', 'SKILLS', 'CAREER', 'BUSINESS', 'FINANCIAL', 'IMPACT'
+      ];
     }
 
     function isValidSleepCondition(val) {
@@ -533,6 +610,27 @@ service cloud.firestore {
         isValidList(data.cohortAllowlist, 100) &&
         isValidString(data.updatedBy, 0, 128) &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidRttIntegrationConfig(data) {
+      let requiredFields = [
+        'enabled', 'launchTargetDate', 'apiBaseUrl',
+        'syncWorkoutsToRtt', 'syncCommitmentsToRtt',
+        'challengeGoalKm', 'announcement', 'updatedAt'
+      ];
+      let optionalFields = ['updatedBy', 'updatedAtServer'];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields.concat(optionalFields)) &&
+        data.enabled is bool &&
+        (data.launchTargetDate == '' || isValidDateKey(data.launchTargetDate)) &&
+        isValidOptionalHttpUrl(data.apiBaseUrl, 300) &&
+        data.syncWorkoutsToRtt is bool &&
+        data.syncCommitmentsToRtt is bool &&
+        isNumberInRange(data.challengeGoalKm, 1, 100000) &&
+        isStrMax(data.announcement, 600) &&
+        ((data.updatedAt is int && data.updatedAt >= 0) || data.updatedAt is timestamp) &&
+        (!('updatedBy' in data) || isValidString(data.updatedBy, 1, 254)) &&
+        (!('updatedAtServer' in data) || data.updatedAtServer is timestamp);
     }
 
     function isValidAiSecretConfig(data) {
@@ -725,7 +823,11 @@ service cloud.firestore {
         data.updatedAt is int && data.updatedAt >= 0 &&
         (
           (data.kind == 'checkin' &&
-            data.keys().hasOnly(base.concat(checkIn).concat(['mealEnjoyment', 'mealGroups', 'mood', 'noteCompleted'])) && data.keys().hasAll(base.concat(checkIn)) &&
+            data.keys().hasOnly(base.concat(checkIn).concat([
+              'mealEnjoyment', 'mealGroups', 'mood', 'noteCompleted',
+              'hasVoiceNote', 'voiceDurationSec', 'voiceTranscript',
+              'hasJournalPhoto', 'dimensionTag'
+            ])) && data.keys().hasAll(base.concat(checkIn)) &&
             data.phase in ['morning', 'day', 'evening'] && entryId == data.dateKey + '-' + data.phase &&
             (data.sleepHours == null || isNumberInRange(data.sleepHours, 0, 24)) &&
             data.meal in ['', 'skipped', 'partial', 'varied'] &&
@@ -737,6 +839,11 @@ service cloud.firestore {
             (!('mood' in data) || data.mood in ['', 'calm', 'hopeful', 'grateful', 'anxious', 'overwhelmed', 'sad', 'mixed', 'neutral']) &&
             data.note is string && data.note.size() <= 1500 &&
             (!('noteCompleted' in data) || (data.noteCompleted is bool && (data.phase != 'morning' || !data.noteCompleted))) &&
+            (!('hasVoiceNote' in data) || data.hasVoiceNote is bool) &&
+            (!('voiceDurationSec' in data) || isNumberInRange(data.voiceDurationSec, 0, 3600)) &&
+            (!('voiceTranscript' in data) || isStrMax(data.voiceTranscript, 1200)) &&
+            (!('hasJournalPhoto' in data) || data.hasJournalPhoto is bool) &&
+            (!('dimensionTag' in data) || isStrMax(data.dimensionTag, 40)) &&
             isIntInRange(data.extraMinutes, 0, 1440)
           ) ||
           (data.kind == 'activity' &&
@@ -993,6 +1100,314 @@ service cloud.firestore {
     }
 
     // ===============================================================
+    // Wellbeing, Community & B2B Platform Validators
+    // ===============================================================
+
+    function isValidHolisticScores(scores) {
+      let dims = [
+        'physical', 'spiritual', 'emotional', 'intellectual',
+        'vocational', 'financial', 'relational'
+      ];
+      return scores is map &&
+        scores.size() <= 7 &&
+        scores.keys().hasOnly(dims) &&
+        (!('physical' in scores) || isNumberInRange(scores.physical, 1, 5)) &&
+        (!('spiritual' in scores) || isNumberInRange(scores.spiritual, 1, 5)) &&
+        (!('emotional' in scores) || isNumberInRange(scores.emotional, 1, 5)) &&
+        (!('intellectual' in scores) || isNumberInRange(scores.intellectual, 1, 5)) &&
+        (!('vocational' in scores) || isNumberInRange(scores.vocational, 1, 5)) &&
+        (!('financial' in scores) || isNumberInRange(scores.financial, 1, 5)) &&
+        (!('relational' in scores) || isNumberInRange(scores.relational, 1, 5));
+    }
+
+    function isValidReflectionEntry(data, userId, reflectionId) {
+      let requiredFields = [
+        'id', 'kind', 'moduleId', 'title', 'dateKey',
+        'answers', 'commitmentText', 'createdAt'
+      ];
+      let optionalFields = ['dimension', 'scores', 'updatedAt', 'ownerUid'];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields.concat(optionalFields)) &&
+        isValidString(data.id, 1, 128) &&
+        data.id == reflectionId &&
+        data.kind in ['intro_7d', 'thematic', 'deep_dimension'] &&
+        isValidString(data.moduleId, 1, 64) &&
+        isValidString(data.title, 1, 200) &&
+        isValidDateKey(data.dateKey) &&
+        isValidList(data.answers, 20) &&
+        (data.answers.size() == 0 || (
+          data.answers[0] is map &&
+          data.answers[0].keys().hasOnly(['prompt', 'response']) &&
+          data.answers[0].keys().hasAll(['prompt', 'response']) &&
+          isValidString(data.answers[0].prompt, 1, 500) &&
+          isStrMax(data.answers[0].response, 4000)
+        )) &&
+        isStrMax(data.commitmentText, 500) &&
+        data.createdAt is int && data.createdAt >= 0 &&
+        (!('dimension' in data) || isValidDimension(data.dimension)) &&
+        (!('scores' in data) || isValidHolisticScores(data.scores)) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp || (data.updatedAt is int && data.updatedAt >= 0)) &&
+        (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid == userId));
+    }
+
+    function isValidCommitment(data, userId, commitmentId) {
+      let requiredFields = [
+        'id', 'title', 'note', 'dimension', 'cadence',
+        'reminderTime', 'reminderEnabled', 'sendToSmartwatch',
+        'targetDaysPerWeek', 'completedDates', 'createdAt', 'updatedAt'
+      ];
+      let optionalFields = ['updatedAtServer', 'ownerUid'];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields.concat(optionalFields)) &&
+        isValidString(data.id, 1, 128) &&
+        data.id == commitmentId &&
+        isValidString(data.title, 1, 160) &&
+        isStrMax(data.note, 500) &&
+        isValidDimension(data.dimension) &&
+        data.cadence in ['daily', 'weekdays', 'weekly'] &&
+        isValidHHMM(data.reminderTime) &&
+        data.reminderEnabled is bool &&
+        data.sendToSmartwatch is bool &&
+        isIntInRange(data.targetDaysPerWeek, 1, 7) &&
+        isValidList(data.completedDates, 1000) &&
+        (data.completedDates.size() == 0 || (
+          isValidDateKey(data.completedDates[0]) &&
+          isValidDateKey(data.completedDates[data.completedDates.size() - 1])
+        )) &&
+        data.createdAt is int && data.createdAt >= 0 &&
+        data.updatedAt is int && data.updatedAt >= 0 &&
+        (!('updatedAtServer' in data) || data.updatedAtServer is timestamp) &&
+        (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid == userId));
+    }
+
+    function isValidWearableConfig(data, userId) {
+      let requiredFields = [
+        'primaryBrand', 'amazfitEnabled', 'amazfitDeviceModel',
+        'amazfitPairTokenMasked', 'mirrorViaPwaPush',
+        'quietHoursStart', 'quietHoursEnd', 'lastSyncAt'
+      ];
+      let optionalFields = ['updatedAt', 'ownerUid'];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields.concat(optionalFields)) &&
+        data.primaryBrand in ['amazfit', 'garmin', 'apple_watch'] &&
+        data.amazfitEnabled is bool &&
+        isStrMax(data.amazfitDeviceModel, 120) &&
+        isStrMax(data.amazfitPairTokenMasked, 64) &&
+        data.mirrorViaPwaPush is bool &&
+        isValidHHMM(data.quietHoursStart) &&
+        isValidHHMM(data.quietHoursEnd) &&
+        (data.lastSyncAt == null || (data.lastSyncAt is int && data.lastSyncAt >= 0)) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp || (data.updatedAt is int && data.updatedAt >= 0)) &&
+        (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid == userId));
+    }
+
+    function isValidArticle(data, articleId) {
+      let requiredFields = [
+        'id', 'slug', 'titleId', 'titleEn', 'category', 'dimension',
+        'readMinutes', 'author', 'summaryId', 'summaryEn',
+        'bodyId', 'bodyEn', 'reflectionTakeawayId', 'reflectionTakeawayEn',
+        'status', 'source', 'updatedAt'
+      ];
+      let optionalFields = ['updatedBy', 'updatedAtServer'];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields.concat(optionalFields)) &&
+        isValidString(data.id, 1, 128) &&
+        data.id == articleId &&
+        isValidString(data.slug, 1, 120) &&
+        isValidString(data.titleId, 1, 200) &&
+        isValidString(data.titleEn, 1, 200) &&
+        data.category in [
+          '7_dimensions', 'burnout', 'anger', 'marriage',
+          'physical', 'spiritual', 'thrive_at_work', 'ride_to_thrive'
+        ] &&
+        isValidDimension(data.dimension) &&
+        isIntInRange(data.readMinutes, 1, 60) &&
+        isValidString(data.author, 1, 254) &&
+        isStrMax(data.summaryId, 600) &&
+        isStrMax(data.summaryEn, 600) &&
+        isValidString(data.bodyId, 1, 20000) &&
+        isValidString(data.bodyEn, 1, 20000) &&
+        isStrMax(data.reflectionTakeawayId, 400) &&
+        isStrMax(data.reflectionTakeawayEn, 400) &&
+        data.status in ['draft', 'published'] &&
+        data.source in ['builtin', 'cloud'] &&
+        ((data.updatedAt is int && data.updatedAt >= 0) || data.updatedAt is timestamp) &&
+        (!('updatedBy' in data) || isValidString(data.updatedBy, 1, 254)) &&
+        (!('updatedAtServer' in data) || data.updatedAtServer is timestamp);
+    }
+
+    function isValidDocumentationItem(data, docId) {
+      let requiredFields = [
+        'id', 'slug', 'title', 'category', 'audience',
+        'summary', 'content', 'status', 'updatedBy', 'updatedAt'
+      ];
+      let optionalFields = ['updatedAtServer'];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields.concat(optionalFields)) &&
+        isValidString(data.id, 1, 128) &&
+        data.id == docId &&
+        isValidString(data.slug, 1, 120) &&
+        isValidString(data.title, 1, 200) &&
+        data.category in [
+          'onboarding', 'facilitator_guide', 'thrive_at_work',
+          'ride_to_thrive', 'ai_ops', 'wearable'
+        ] &&
+        data.audience in ['public', 'facilitator', 'admin'] &&
+        isStrMax(data.summary, 600) &&
+        isValidString(data.content, 1, 20000) &&
+        data.status in ['draft', 'published'] &&
+        isValidString(data.updatedBy, 1, 254) &&
+        ((data.updatedAt is int && data.updatedAt >= 0) || data.updatedAt is timestamp) &&
+        (!('updatedAtServer' in data) || data.updatedAtServer is timestamp);
+    }
+
+    function isValidOrganization(data, orgId) {
+      let requiredFields = [
+        'id', 'name', 'sector', 'program', 'seatQuota',
+        'activeMembers', 'contactEmail', 'status', 'updatedAt'
+      ];
+      let optionalFields = ['updatedBy', 'updatedAtServer'];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields.concat(optionalFields)) &&
+        isValidString(data.id, 1, 128) &&
+        data.id == orgId &&
+        isValidString(data.name, 1, 160) &&
+        isStrMax(data.sector, 100) &&
+        data.program in ['thrive_at_work', 'ride_to_thrive'] &&
+        isIntInRange(data.seatQuota, 1, 100000) &&
+        isIntInRange(data.activeMembers, 0, 100000) &&
+        isValidString(data.contactEmail, 0, 254) &&
+        (data.contactEmail.size() == 0 || isValidEmail(data.contactEmail)) &&
+        data.status in ['active', 'onboarding', 'paused'] &&
+        ((data.updatedAt is int && data.updatedAt >= 0) || data.updatedAt is timestamp) &&
+        (!('updatedBy' in data) || isValidString(data.updatedBy, 1, 254)) &&
+        (!('updatedAtServer' in data) || data.updatedAtServer is timestamp);
+    }
+
+    function isValidFacilitator(data, facilitatorId) {
+      let requiredFields = [
+        'id', 'name', 'email', 'organizationId', 'organizationName',
+        'specialties', 'status', 'bio', 'updatedAt'
+      ];
+      let optionalFields = ['updatedBy', 'updatedAtServer'];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields.concat(optionalFields)) &&
+        isValidString(data.id, 1, 128) &&
+        data.id == facilitatorId &&
+        isValidString(data.name, 1, 160) &&
+        isValidString(data.email, 1, 254) &&
+        isValidEmail(data.email) &&
+        isStrMax(data.organizationId, 128) &&
+        isStrMax(data.organizationName, 160) &&
+        isValidList(data.specialties, 7) &&
+        data.specialties.hasOnly([
+          'PURPOSE', 'HEALTH', 'SKILLS', 'CAREER', 'BUSINESS', 'FINANCIAL', 'IMPACT'
+        ]) &&
+        data.status in ['active', 'training', 'inactive'] &&
+        isStrMax(data.bio, 1000) &&
+        ((data.updatedAt is int && data.updatedAt >= 0) || data.updatedAt is timestamp) &&
+        (!('updatedBy' in data) || isValidString(data.updatedBy, 1, 254)) &&
+        (!('updatedAtServer' in data) || data.updatedAtServer is timestamp);
+    }
+
+    function isValidProgramRegistration(data, regId) {
+      let requiredFields = [
+        'id', 'program', 'applicantUid', 'applicantName', 'applicantEmail',
+        'organizationName', 'roleTitle', 'notes', 'status', 'createdAt', 'updatedAt'
+      ];
+      let optionalFields = [
+        'teamSize', 'rttTargetKm', 'createdAtServer', 'reviewedBy', 'updatedAtServer'
+      ];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields.concat(optionalFields)) &&
+        isValidString(data.id, 1, 128) &&
+        data.id == regId &&
+        data.program in ['thrive_at_work', 'ride_to_thrive'] &&
+        isValidString(data.applicantUid, 1, 128) &&
+        isValidString(data.applicantName, 1, 160) &&
+        isValidString(data.applicantEmail, 1, 254) &&
+        isValidEmail(data.applicantEmail) &&
+        isStrMax(data.organizationName, 160) &&
+        isStrMax(data.roleTitle, 160) &&
+        isStrMax(data.notes, 2000) &&
+        data.status in ['pending', 'approved', 'waitlisted', 'completed'] &&
+        data.createdAt is int && data.createdAt >= 0 &&
+        ((data.updatedAt is int && data.updatedAt >= 0) || data.updatedAt is timestamp) &&
+        (!('teamSize' in data) || data.teamSize == null || isIntInRange(data.teamSize, 1, 100000)) &&
+        (!('rttTargetKm' in data) || data.rttTargetKm == null || isNumberInRange(data.rttTargetKm, 1, 100000)) &&
+        (!('createdAtServer' in data) || data.createdAtServer is timestamp) &&
+        (!('reviewedBy' in data) || isValidString(data.reviewedBy, 1, 254)) &&
+        (!('updatedAtServer' in data) || data.updatedAtServer is timestamp);
+    }
+
+    function isValidCommunityCircle(data, circleId) {
+      let requiredFields = [
+        'id', 'name', 'description', 'dimension', 'programTag',
+        'scheduleLabel', 'sharedGoal', 'inviteCode', 'facilitatorName',
+        'memberIds', 'memberCount', 'createdAt', 'source'
+      ];
+      let optionalFields = ['updatedAt', 'creatorUid'];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields.concat(optionalFields)) &&
+        isValidString(data.id, 1, 128) &&
+        data.id == circleId &&
+        isValidString(data.name, 1, 100) &&
+        isStrMax(data.description, 500) &&
+        isValidDimension(data.dimension) &&
+        data.programTag in ['general', 'thrive_at_work', 'ride_to_thrive', 'reflection_7d'] &&
+        isValidString(data.scheduleLabel, 1, 120) &&
+        isValidString(data.sharedGoal, 1, 300) &&
+        isValidString(data.inviteCode, 3, 32) &&
+        isValidString(data.facilitatorName, 1, 120) &&
+        isValidList(data.memberIds, 500) &&
+        isIntInRange(data.memberCount, 0, 100000) &&
+        data.createdAt is int && data.createdAt >= 0 &&
+        data.source in ['starter', 'cloud'] &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp || (data.updatedAt is int && data.updatedAt >= 0)) &&
+        (!('creatorUid' in data) || isValidString(data.creatorUid, 1, 128));
+    }
+
+    function isValidCircleMemberJoinOrTouch(nextData, prevData) {
+      let diffKeys = nextData.diff(prevData).affectedKeys();
+      let alreadyMember = request.auth.uid in prevData.memberIds;
+      let joiningSelf = !alreadyMember &&
+        nextData.memberIds == prevData.memberIds.concat([request.auth.uid]) &&
+        nextData.memberCount == prevData.memberCount + 1;
+      let leavingSelf = alreadyMember &&
+        !(request.auth.uid in nextData.memberIds) &&
+        prevData.memberIds.hasAll(nextData.memberIds) &&
+        nextData.memberIds.size() == prevData.memberIds.size() - 1 &&
+        nextData.memberCount == prevData.memberCount - 1;
+      let touchingAsMember = alreadyMember &&
+        nextData.memberIds == prevData.memberIds &&
+        nextData.memberCount == prevData.memberCount;
+      return diffKeys.hasOnly(['memberIds', 'memberCount', 'updatedAt']) &&
+        (joiningSelf || leavingSelf || touchingAsMember);
+    }
+
+    function isValidCircleCheckIn(data, circleId, checkInId) {
+      let requiredFields = [
+        'id', 'circleId', 'authorUid', 'authorName', 'dateKey',
+        'commitmentText', 'completed', 'cheers', 'createdAt'
+      ];
+      let optionalFields = ['updatedAt'];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields.concat(optionalFields)) &&
+        isValidString(data.id, 1, 128) &&
+        data.id == checkInId &&
+        isValidString(data.circleId, 1, 128) &&
+        data.circleId == circleId &&
+        isValidString(data.authorUid, 1, 128) &&
+        isValidString(data.authorName, 1, 100) &&
+        isValidDateKey(data.dateKey) &&
+        isValidString(data.commitmentText, 1, 500) &&
+        data.completed is bool &&
+        isIntInRange(data.cheers, 0, 1000000) &&
+        data.createdAt is int && data.createdAt >= 0 &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp || (data.updatedAt is int && data.updatedAt >= 0));
+    }
+
+    // ===============================================================
     // Collection Rules
     // ===============================================================
 
@@ -1023,7 +1438,7 @@ service cloud.firestore {
 
     // Non-secret public app configuration (strictly no API keys or partner secrets)
     match /appConfig/{docId} {
-      allow get: if isAuthenticated() && docId in ['aiPublic', 'coinEconomy', 'featureFlags'];
+      allow get: if isAuthenticated() && docId in ['aiPublic', 'coinEconomy', 'featureFlags', 'rttIntegration'];
       allow list: if isAdmin();
       allow create, update: if docId == 'aiPublic' &&
         isAdmin() &&
@@ -1034,6 +1449,9 @@ service cloud.firestore {
       allow create, update: if docId == 'featureFlags' &&
         isAdmin() &&
         isValidFeatureFlagsConfig(request.resource.data);
+      allow create, update: if docId == 'rttIntegration' &&
+        isAdmin() &&
+        isValidRttIntegrationConfig(request.resource.data);
       allow delete: if false;
     }
 
@@ -1189,6 +1607,41 @@ service cloud.firestore {
           uidNotModified() &&
           isValidCalendarSummary(request.resource.data, userId);
         allow delete: if isOwner(userId) && docId == 'latest';
+      }
+
+      // Tier 1 Private: 7-Dimension, thematic & deep personal reflections (strictly owner-only)
+      match /reflections/{reflectionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidReflectionEntry(request.resource.data, userId, reflectionId);
+        allow update: if isOwner(userId) &&
+          areImmutableFieldsUnchanged(['id', 'createdAt', 'ownerUid']) &&
+          isValidReflectionEntry(request.resource.data, userId, reflectionId);
+        allow delete: if isOwner(userId);
+      }
+
+      // Tier 1 Private: Personal commitments & reminder schedules (strictly owner-only)
+      match /commitments/{commitmentId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidCommitment(request.resource.data, userId, commitmentId);
+        allow update: if isOwner(userId) &&
+          areImmutableFieldsUnchanged(['id', 'createdAt', 'ownerUid']) &&
+          isValidCommitment(request.resource.data, userId, commitmentId);
+        allow delete: if isOwner(userId);
+      }
+
+      // Tier 1 Private: Smartwatch & wearable notification settings (strictly owner-only on 'settings')
+      match /wearableConfig/{docId} {
+        allow get, list: if isOwner(userId) && docId == 'settings';
+        allow create: if isOwner(userId) &&
+          docId == 'settings' &&
+          isValidWearableConfig(request.resource.data, userId);
+        allow update: if isOwner(userId) &&
+          docId == 'settings' &&
+          areImmutableFieldsUnchanged(['ownerUid']) &&
+          isValidWearableConfig(request.resource.data, userId);
+        allow delete: if isOwner(userId) && docId == 'settings';
       }
 
       // Server-authoritative wallet balance (read-only for owner, admin, auditor; Admin SDK writes only)
@@ -1353,6 +1806,119 @@ service cloud.firestore {
         isIntInRange(request.resource.data.latencyMs, 0, 60000) &&
         request.resource.data.createdAt is timestamp;
       allow update, delete: if false;
+    }
+
+    // ===============================================================
+    // Wellbeing CMS, Community Circles, B2B & Server-Only Collections
+    // ===============================================================
+
+    // Companion reading articles (published readable by public/signed-in; staff all; admin/operator write; admin delete)
+    match /articles/{articleId} {
+      allow read: if resource.data.status == 'published' || isStaff();
+      allow create: if canOperate() && isValidArticle(request.resource.data, articleId);
+      allow update: if canOperate() &&
+        areImmutableFieldsUnchanged(['id']) &&
+        isValidArticle(request.resource.data, articleId);
+      allow delete: if isAdmin();
+    }
+
+    // Platform documentation & SOPs (published public docs for signed-in; staff all; admin/operator write; admin delete)
+    match /documentation/{docId} {
+      allow read: if (isAuthenticated() && resource.data.status == 'published' && resource.data.audience == 'public') || isStaff();
+      allow create: if canOperate() && isValidDocumentationItem(request.resource.data, docId);
+      allow update: if canOperate() &&
+        areImmutableFieldsUnchanged(['id']) &&
+        isValidDocumentationItem(request.resource.data, docId);
+      allow delete: if isAdmin();
+    }
+
+    // Partner organizations for Thrive at Work & Ride to Thrive (staff read; admin/operator write; admin delete)
+    match /organizations/{orgId} {
+      allow read: if isStaff();
+      allow create: if canOperate() && isValidOrganization(request.resource.data, orgId);
+      allow update: if canOperate() &&
+        areImmutableFieldsUnchanged(['id']) &&
+        isValidOrganization(request.resource.data, orgId);
+      allow delete: if isAdmin();
+    }
+
+    // Certified facilitators directory (staff read; admin/operator write; admin delete)
+    match /facilitators/{facilitatorId} {
+      allow read: if isStaff();
+      allow create: if canOperate() && isValidFacilitator(request.resource.data, facilitatorId);
+      allow update: if canOperate() &&
+        areImmutableFieldsUnchanged(['id']) &&
+        isValidFacilitator(request.resource.data, facilitatorId);
+      allow delete: if isAdmin();
+    }
+
+    // Thrive at Work & Ride to Thrive registrations (applicant/staff read; self-submit pending; admin/operator review; admin delete)
+    match /programRegistrations/{regId} {
+      allow read: if isStaff() || (isAuthenticated() && resource.data.applicantUid == request.auth.uid);
+      allow create: if isAuthenticated() &&
+        request.resource.data.applicantUid == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        !('reviewedBy' in request.resource.data) &&
+        !('updatedAtServer' in request.resource.data) &&
+        isValidProgramRegistration(request.resource.data, regId);
+      allow update: if canOperate() &&
+        areImmutableFieldsUnchanged(['id', 'program', 'applicantUid', 'createdAt', 'createdAtServer']) &&
+        isValidProgramRegistration(request.resource.data, regId);
+      allow delete: if isAdmin();
+    }
+
+    // Community commitment circles (authenticated read/create; scoped join/leave/touch or creator/staff update; staff delete)
+    match /communityCircles/{circleId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        (request.auth.uid in request.resource.data.memberIds) &&
+        request.resource.data.memberCount >= 1 &&
+        (!('creatorUid' in request.resource.data) || request.resource.data.creatorUid == request.auth.uid) &&
+        isValidCommunityCircle(request.resource.data, circleId);
+      allow update: if isAuthenticated() &&
+        areImmutableFieldsUnchanged(['id', 'createdAt', 'creatorUid']) &&
+        isValidCommunityCircle(request.resource.data, circleId) && (
+          canOperate() ||
+          ('creatorUid' in resource.data && resource.data.creatorUid == request.auth.uid) ||
+          isValidCircleMemberJoinOrTouch(request.resource.data, resource.data)
+        );
+      allow delete: if canOperate();
+
+      // Shared check-ins inside a community circle
+      match /checkins/{checkInId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated() &&
+          request.resource.data.authorUid == request.auth.uid &&
+          request.resource.data.cheers == 0 &&
+          isValidCircleCheckIn(request.resource.data, circleId, checkInId);
+        allow update: if isAuthenticated() &&
+          areImmutableFieldsUnchanged(['id', 'circleId', 'authorUid', 'createdAt']) &&
+          isValidCircleCheckIn(request.resource.data, circleId, checkInId) && (
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cheers', 'updatedAt']) &&
+              request.resource.data.cheers == resource.data.cheers + 1) ||
+            (resource.data.authorUid == request.auth.uid &&
+              (request.resource.data.cheers == resource.data.cheers ||
+               request.resource.data.cheers == resource.data.cheers + 1)) ||
+            canOperate()
+          );
+        allow delete: if (isAuthenticated() && resource.data.authorUid == request.auth.uid) || isAdmin();
+      }
+    }
+
+    // Server-only smartwatch pairing & commitment sync bridge (Firebase Admin SDK only)
+    match /wearableBridges/{uid} {
+      allow read, write: if false;
+    }
+
+    // Server-only scoped Admin AI integration tokens (Firebase Admin SDK only)
+    match /adminAiTokens/{tokenId} {
+      allow read, write: if false;
+    }
+
+    // Server-written Admin AI tool audit logs (admin/auditor read-only; no client writes)
+    match /adminAiAuditLogs/{logId} {
+      allow get, list: if canAuditAI();
+      allow create, update, delete: if false;
     }
 
     // Default deny all other paths and subcollections

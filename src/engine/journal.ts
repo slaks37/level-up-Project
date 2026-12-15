@@ -26,6 +26,11 @@ export interface CheckInInput {
   note: string;
   extraMinutes: number;
   noteCompleted?: boolean;
+  hasVoiceNote?: boolean;
+  voiceDurationSec?: number;
+  voiceTranscript?: string;
+  hasJournalPhoto?: boolean;
+  dimensionTag?: string;
 }
 interface JournalRecord {
   id: string;

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import { Activity, BookOpen, Camera, ClipboardList, ImagePlus, Moon, Sparkles, UserRound, Utensils } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { Activity, BookOpen, Camera, ClipboardList, ImagePlus, Mic, Moon, Sparkles, Square, Trash2, UserRound, Utensils } from 'lucide-react';
 import { ModalShell } from './Modals';
 import type { CoinEconomyConfig, Language, PlayerProfile } from '../types';
 import type { CheckInInput, DailyEvidence, DayPhase, Mood } from '../engine/journal';
@@ -7,6 +7,7 @@ import type { DailyReflection } from '../engine/reflection';
 import { buildCapturedTargetPlan } from '../engine/coaching';
 import { DEFAULT_COIN_ECONOMY } from '../engine/science';
 import { deleteAvatarPhoto, loadAvatarPhoto, saveAvatarPhoto } from '../services/avatarStorage';
+import { deleteJournalPhoto, deleteVoiceNote, loadJournalPhoto, loadVoiceNote, saveJournalPhoto, saveVoiceNote } from '../services/voiceStorage';
 import { imageForLocalJournal } from '../services/localPhoto';
 import { tr } from '../data/i18n';
 
@@ -257,6 +258,125 @@ export function DailyCheckInModal({
     return () => URL.revokeObjectURL(url);
   }, [storedPhoto]);
 
+  // Daily moment photo & voice journal state (saved locally in IndexedDB)
+  const momentMediaKey = `${photoKey}:moment`;
+  const [momentPhotoBlob, setMomentPhotoBlob] = useState<Blob>();
+  const [momentPhotoUrl, setMomentPhotoUrl] = useState('');
+  const [momentPhotoBusy, setMomentPhotoBusy] = useState(false);
+  const [momentPhotoError, setMomentPhotoError] = useState(false);
+
+  const [voiceBlob, setVoiceBlob] = useState<Blob>();
+  const [voiceUrl, setVoiceUrl] = useState('');
+  const [voiceRecording, setVoiceRecording] = useState(false);
+  const [voiceDurationSec, setVoiceDurationSec] = useState<number>(initial?.voiceDurationSec ?? 0);
+  const [voiceTranscript, setVoiceTranscript] = useState<string>(initial?.voiceTranscript ?? '');
+  const [voiceError, setVoiceError] = useState('');
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const voiceChunksRef = useRef<Blob[]>([]);
+  const speechRecRef = useRef<{ stop: () => void } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void loadJournalPhoto(momentMediaKey).then((val) => { if (active) setMomentPhotoBlob(val); }).catch(() => {});
+    void loadVoiceNote(momentMediaKey).then((val) => { if (active) setVoiceBlob(val); }).catch(() => {});
+    return () => { active = false; };
+  }, [momentMediaKey]);
+
+  useEffect(() => {
+    if (!momentPhotoBlob) { setMomentPhotoUrl(''); return; }
+    const next = URL.createObjectURL(momentPhotoBlob);
+    setMomentPhotoUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [momentPhotoBlob]);
+
+  useEffect(() => {
+    if (!voiceBlob) { setVoiceUrl(''); return; }
+    const next = URL.createObjectURL(voiceBlob);
+    setVoiceUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [voiceBlob]);
+
+  useEffect(() => {
+    if (!voiceRecording) return;
+    const handle = window.setInterval(() => setVoiceDurationSec((sec) => sec + 1), 1000);
+    return () => window.clearInterval(handle);
+  }, [voiceRecording]);
+
+  useEffect(() => {
+    return () => {
+      try { mediaRecorderRef.current?.stop(); } catch { /* ignore */ }
+      try { speechRecRef.current?.stop(); } catch { /* ignore */ }
+    };
+  }, []);
+
+  const startVoiceRecording = async () => {
+    setVoiceError('');
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setVoiceError(id ? 'Browser ini belum mendukung rekaman suara. Kamu tetap bisa menulis catatan di bawah.' : 'Voice recording is unavailable in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      voiceChunksRef.current = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) voiceChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        if (blob.size > 0) {
+          void saveVoiceNote(momentMediaKey, blob).then(() => setVoiceBlob(blob)).catch(() => {});
+        }
+      };
+      recorder.start();
+      mediaRecorderRef.current = recorder;
+      setVoiceDurationSec(0);
+      setVoiceRecording(true);
+
+      // Optional browser speech-to-text transcription when supported
+      const SpeechCtor =
+        (window as unknown as { SpeechRecognition?: new () => Record<string, unknown>; webkitSpeechRecognition?: new () => Record<string, unknown> }).SpeechRecognition ||
+        (window as unknown as { webkitSpeechRecognition?: new () => Record<string, unknown> }).webkitSpeechRecognition;
+      if (SpeechCtor) {
+        try {
+          const rec = new SpeechCtor() as unknown as {
+            lang: string;
+            continuous: boolean;
+            interimResults: boolean;
+            onresult: (ev: { results: ArrayLike<{ 0: { transcript: string } }> }) => void;
+            start: () => void;
+            stop: () => void;
+          };
+          rec.lang = id ? 'id-ID' : 'en-US';
+          rec.continuous = true;
+          rec.interimResults = false;
+          rec.onresult = (ev) => {
+            const parts: string[] = [];
+            for (let i = 0; i < ev.results.length; i += 1) {
+              const transcript = ev.results[i]?.[0]?.transcript;
+              if (transcript) parts.push(transcript.trim());
+            }
+            if (parts.length > 0) setVoiceTranscript(parts.join(' '));
+          };
+          rec.start();
+          speechRecRef.current = rec;
+        } catch {
+          // Speech recognition optional
+        }
+      }
+    } catch {
+      setVoiceError(id ? 'Izin mikrofon belum diberikan atau mikrofon tidak ditemukan.' : 'Microphone permission was denied or unavailable.');
+    }
+  };
+
+  const stopVoiceRecording = () => {
+    try { mediaRecorderRef.current?.stop(); } catch { /* ignore */ }
+    try { speechRecRef.current?.stop(); } catch { /* ignore */ }
+    speechRecRef.current = null;
+    setVoiceRecording(false);
+  };
+
   const [energy, setEnergy] = useState(initial?.energy ?? evidence.energy);
   const [mood, setMood] = useState<Mood>(initial?.mood ?? evidence.mood);
   const [note, setNote] = useState(initial?.note ?? '');
@@ -296,6 +416,10 @@ export function DailyCheckInModal({
     note: note.trim().slice(0, 1500),
     noteCompleted: noteCompleted && Boolean(note.trim()),
     extraMinutes: safeExtraMinutes,
+    hasVoiceNote: Boolean(voiceBlob),
+    voiceDurationSec: voiceBlob ? voiceDurationSec : undefined,
+    voiceTranscript: voiceTranscript.trim().slice(0, 1000) || undefined,
+    hasJournalPhoto: Boolean(momentPhotoBlob),
   };
   const title = phase === 'morning' ? (id ? `Selamat pagi, ${name}` : `Good morning, ${name}`) :
     phase === 'day' ? (id ? `Halo, ${name}` : `Hello, ${name}`) : (id ? `Selamat malam, ${name}` : `Good evening, ${name}`);
@@ -373,6 +497,117 @@ export function DailyCheckInModal({
           </div>
           <p className="text-slate-600">{id ? 'Foto disimpan di perangkat. Kelompok gizi dicatat sesuai pilihanmu.' : 'Photos stay on this device. Nutrition groups are saved from your selection.'}</p>
           {mealPhotoError && <p role="alert" className="text-red-700">{id ? 'Foto belum bisa disimpan.' : 'The photo could not be saved.'}</p>}
+        </fieldset>
+        <fieldset className="space-y-2.5 rounded border border-indigo-200 bg-indigo-50/40 p-2.5 text-xs">
+          <legend className="px-1 font-semibold text-indigo-950">
+            {id ? 'Jurnal Foto Momen & Rekaman Suara' : 'Moment Photo & Voice Journal'}
+          </legend>
+          <p className="text-[11px] text-slate-600">
+            {id
+              ? 'Rekam suara atau simpan foto pengalaman hari ini untuk melengkapi catatan perasaanmu (tersimpan aman di perangkat).'
+              : 'Record a voice memo or attach a daily moment photo to capture your experience (stored privately on this device).'}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {!voiceRecording ? (
+              <button
+                type="button"
+                onClick={() => void startVoiceRecording()}
+                className="inline-flex items-center gap-1 rounded border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-bold text-indigo-900 hover:bg-indigo-100"
+              >
+                <Mic className="size-3.5 text-rose-600" />
+                {voiceBlob ? (id ? 'Rekam ulang suara' : 'Re-record voice') : (id ? 'Rekam suara' : 'Record voice')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={stopVoiceRecording}
+                className="inline-flex items-center gap-1 rounded bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+              >
+                <Square className="size-3" />
+                {id ? `Hentikan (${voiceDurationSec} dtk)` : `Stop (${voiceDurationSec}s)`}
+              </button>
+            )}
+            <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-bold text-indigo-900 hover:bg-indigo-100">
+              <ImagePlus className="size-3.5" />
+              {momentPhotoUrl ? (id ? 'Ganti foto momen' : 'Change moment photo') : (id ? 'Foto momen harian' : 'Daily moment photo')}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                disabled={momentPhotoBusy}
+                onChange={(e) => {
+                  const file = e.currentTarget.files?.[0];
+                  e.currentTarget.value = '';
+                  if (!file) return;
+                  setMomentPhotoBusy(true);
+                  setMomentPhotoError(false);
+                  void imageForLocalJournal(file)
+                    .then(async (photo) => {
+                      await saveJournalPhoto(momentMediaKey, photo);
+                      setMomentPhotoBlob(photo);
+                    })
+                    .catch(() => setMomentPhotoError(true))
+                    .finally(() => setMomentPhotoBusy(false));
+                }}
+              />
+            </label>
+          </div>
+          {voiceError && <p role="alert" className="text-rose-700">{voiceError}</p>}
+          {voiceUrl && (
+            <div className="space-y-1.5 rounded border border-indigo-200 bg-white p-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold text-indigo-900">
+                  {id ? 'Rekaman suara tersimpan' : 'Saved voice note'}{voiceDurationSec > 0 ? ` · ${voiceDurationSec}s` : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void deleteVoiceNote(momentMediaKey).then(() => {
+                      setVoiceBlob(undefined);
+                      setVoiceDurationSec(0);
+                    }).catch(() => {});
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] text-rose-700 underline"
+                >
+                  <Trash2 className="size-3" /> {id ? 'Hapus suara' : 'Delete audio'}
+                </button>
+              </div>
+              <audio controls src={voiceUrl} className="w-full h-8" />
+            </div>
+          )}
+          <label className="block space-y-1">
+            <span className="text-[11px] font-semibold text-slate-700">
+              {id ? 'Transkrip / ringkasan cerita suara (opsional)' : 'Voice transcript / reflection summary (optional)'}
+            </span>
+            <input
+              type="text"
+              maxLength={1000}
+              value={voiceTranscript}
+              onChange={(e) => setVoiceTranscript(e.target.value)}
+              placeholder={id ? 'Otomatis terisi saat bicara atau ketik ringkasan perasaanmu…' : 'Auto-filled while speaking or type a quick summary…'}
+              className={INPUT}
+            />
+          </label>
+          {momentPhotoUrl && (
+            <div className="space-y-1">
+              <img className="max-h-36 rounded object-contain" src={momentPhotoUrl} alt={id ? 'Foto momen harian' : 'Daily moment photo'} />
+              <button
+                type="button"
+                disabled={momentPhotoBusy}
+                onClick={() => {
+                  setMomentPhotoBusy(true);
+                  void deleteJournalPhoto(momentMediaKey)
+                    .then(() => setMomentPhotoBlob(undefined))
+                    .catch(() => setMomentPhotoError(true))
+                    .finally(() => setMomentPhotoBusy(false));
+                }}
+                className="text-[11px] text-slate-700 underline"
+              >
+                {id ? 'Hapus foto momen' : 'Remove moment photo'}
+              </button>
+            </div>
+          )}
+          {momentPhotoError && <p role="alert" className="text-red-700">{id ? 'Foto momen belum bisa disimpan.' : 'Moment photo could not be saved.'}</p>}
         </fieldset>
         <div className="space-y-2 rounded border border-sky-200 bg-sky-50/70 p-2.5">
           <label className="block space-y-1 text-xs font-semibold text-slate-900">

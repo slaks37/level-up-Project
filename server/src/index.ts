@@ -8,6 +8,9 @@ import admin from 'firebase-admin';
 import { createAgnesV2Router, isAllowedUpstreamAiUrl } from './v2/agnesV2Router.js';
 import { createWalletRouter } from './v2/walletRouter.js';
 import { createEcosystemRouter } from './v2/ecosystemRouter.js';
+import { createPlatformBackendStore } from './v2/platformStore.js';
+import { createWearableRouter } from './v2/wearableRouter.js';
+import { createAdminAiRouter } from './v2/adminAiRouter.js';
 import {
   createFirestoreEcosystemStore,
   createFirestoreWalletStore,
@@ -750,6 +753,7 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthedRequest, res: Response) 
 // =========================================================================
 const walletStore = createFirestoreWalletStore(firestoreAdmin);
 const ecosystemStore = createFirestoreEcosystemStore(firestoreAdmin);
+const platformStore = createPlatformBackendStore(firestoreAdmin);
 
 app.use(
   '/v1/ai',
@@ -779,6 +783,24 @@ app.use(
     requireAuth,
     ecosystemSharedSecret: () => (process.env.SOCIOPRENEUR_WEBHOOK_SECRET || '').trim(),
     store: ecosystemStore,
+  })
+);
+
+app.use(
+  '/v1/wearables',
+  createWearableRouter({
+    requireAuth,
+    store: platformStore,
+  })
+);
+
+app.use(
+  '/v1/admin-ai',
+  createAdminAiRouter({
+    requireAdmin,
+    store: platformStore,
+    rttWebhookSecret: () => (process.env.RTT_WEBHOOK_SECRET || '').trim(),
+    getAiConfig: getServerAIConfig,
   })
 );
 

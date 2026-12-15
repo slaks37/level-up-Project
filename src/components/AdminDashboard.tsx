@@ -58,6 +58,7 @@ import {
 import { DEFAULT_COIN_ECONOMY } from '../engine/science';
 import { DEFAULT_FEATURE_FLAGS, type FeatureFlagsConfig } from '../services/featureFlags';
 import { AdminParticipantInspector } from './AdminParticipantInspector';
+import { AdminPlatformPanels } from './AdminPlatformPanels';
 import { MentorReviewPanel } from './MentorReviewPanel';
 import {
   AGNES_PRESET_MODELS,
@@ -1591,6 +1592,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         </section>
       )}
+
+      <AdminPlatformPanels
+        lang={lang}
+        cloudUser={cloudUser}
+        proxyBaseUrl={localProxyUrl}
+        totalUsers={users.length}
+        canConfigure={canConfigure}
+        canOperate={canOperate}
+        onNotify={onNotify}
+      />
     </section>
   );
 };
