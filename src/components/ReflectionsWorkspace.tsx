@@ -1,3 +1,4 @@
+import {WeeklyReflection} from './WeeklyReflection';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookHeart,
@@ -6,14 +7,12 @@ import {
   Flame,
   HeartHandshake,
   History,
-  Plus,
   Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import type { Language, Quest } from '../types';
 import {
-  calculateHolisticBalance,
   getDeepReflectionProgress,
   HOLISTIC_SEVEN_DIMENSIONS,
   loadLocalReflections,
@@ -39,16 +38,6 @@ interface ReflectionsWorkspaceProps {
 
 type ReflectionSubTab = 'intro7d' | 'thematic' | 'deep7d' | 'history';
 
-const DEFAULT_SCORES: Record<HolisticDimensionId, number> = {
-  physical: 3,
-  spiritual: 3,
-  emotional: 3,
-  intellectual: 3,
-  vocational: 3,
-  financial: 3,
-  relational: 3,
-};
-
 export const ReflectionsWorkspace: React.FC<ReflectionsWorkspaceProps> = ({
   owner,
   uid,
@@ -60,11 +49,6 @@ export const ReflectionsWorkspace: React.FC<ReflectionsWorkspaceProps> = ({
   const id = lang === 'id';
   const [subTab, setSubTab] = useState<ReflectionSubTab>('intro7d');
   const [history, setHistory] = useState<SavedReflectionEntry[]>(() => loadLocalReflections(owner));
-
-  // 7-Dimension Intro state
-  const [scores, setScores] = useState<Record<HolisticDimensionId, number>>({ ...DEFAULT_SCORES });
-  const [introNotes, setIntroNotes] = useState<Record<string, string>>({});
-  const [introCommitment, setIntroCommitment] = useState('');
 
   // Thematic state
   const [selectedTheme, setSelectedTheme] = useState<ThematicReflectionId>('burnout');
@@ -97,7 +81,6 @@ export const ReflectionsWorkspace: React.FC<ReflectionsWorkspaceProps> = ({
     };
   }, [owner, uid]);
 
-  const balance = useMemo(() => calculateHolisticBalance(scores), [scores]);
   const deepProgress = useMemo(() => getDeepReflectionProgress(), []);
   const activeTheme = THEMATIC_REFLECTIONS.find((t) => t.id === selectedTheme) || THEMATIC_REFLECTIONS[0];
   const activeDeepDim = HOLISTIC_SEVEN_DIMENSIONS.find((d) => d.id === selectedDim) || HOLISTIC_SEVEN_DIMENSIONS[0];
@@ -107,12 +90,13 @@ export const ReflectionsWorkspace: React.FC<ReflectionsWorkspaceProps> = ({
     setHistory(next);
     saveLocalReflections(owner, next);
     if (uid) {
-      void saveUserReflectionToCloud(uid, entry).catch(() => {});
+      void saveUserReflectionToCloud(uid, entry).catch(() => onNotify(id?'Riwayat belum tersinkron ke akun.':'History has not synced to your account.', 'warning'));
     }
     if (entry.commitmentText.trim()) {
       onCreateCommitment(entry.commitmentText.trim(), entry.dimension || 'PURPOSE', entry.title);
       if (alsoAddTask) {
         onAddQuest({
+          dreamStepId: null,
           title: entry.commitmentText.trim().slice(0, 120),
           category: entry.dimension === 'HEALTH' ? 'FITNESS' : entry.dimension === 'CAREER' ? 'CAREER' : 'STUDY',
           dimension: entry.dimension || 'PURPOSE',
@@ -142,30 +126,6 @@ export const ReflectionsWorkspace: React.FC<ReflectionsWorkspaceProps> = ({
         onNotify(id ? 'Audio browser tidak tersedia di perangkat ini.' : 'Browser audio is unavailable here.', 'info');
       }
     }
-  };
-
-  const handleSaveIntro = (alsoAddTask: boolean) => {
-    const answers = HOLISTIC_SEVEN_DIMENSIONS.map((dim) => ({
-      prompt: id ? dim.labelId : dim.labelEn,
-      response: `${scores[dim.id]}/5${introNotes[dim.id]?.trim() ? ` — ${introNotes[dim.id].trim()}` : ''}`,
-    }));
-    const suggested = id ? balance.needsCare.recommendedActionId : balance.needsCare.recommendedActionEn;
-    persistReflection(
-      {
-        id: `ref-intro-${Date.now()}`,
-        kind: 'intro_7d',
-        moduleId: 'intro_7d',
-        title: id ? 'Pengenalan 7 Dimensi' : '7-Dimension Balance Check',
-        dateKey: getTodayDateKey(),
-        dimension: balance.needsCare.mappedDimension,
-        scores: { ...scores },
-        answers,
-        commitmentText: introCommitment.trim() || suggested,
-        createdAt: Date.now(),
-      },
-      alsoAddTask
-    );
-    setIntroCommitment('');
   };
 
   const handleSaveTheme = (alsoAddTask: boolean) => {
@@ -245,7 +205,7 @@ export const ReflectionsWorkspace: React.FC<ReflectionsWorkspaceProps> = ({
 
         <div className="flex flex-wrap gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
           {([
-            ['intro7d', id ? 'Pengenalan 7 Dimensi' : '7-Dimension Intro', Compass],
+            ['intro7d', id ? 'Refleksi mingguan' : 'Weekly reflection', Compass],
             ['thematic', id ? 'Tematik (Burnout, Amarah, Relasi)' : 'Thematic (Burnout, Anger, Marriage)', Flame],
             ['deep7d', id ? 'Refleksi Mendalam (7/7)' : 'Deep Reflections (7/7)', Sparkles],
             ['history', `${id ? 'Riwayat' : 'History'} (${history.length})`, History],
@@ -267,94 +227,9 @@ export const ReflectionsWorkspace: React.FC<ReflectionsWorkspaceProps> = ({
         </div>
 
         <div className="p-4">
-          {subTab === 'intro7d' && (
-            <div className="space-y-4">
-              <div className="grid gap-3 rounded-lg border border-indigo-200 bg-indigo-50/70 p-3 md:grid-cols-3">
-                <div>
-                  <p className="font-mono text-[10px] font-bold text-indigo-800">{id ? 'RATA-RATA 7 DIMENSI' : '7D BALANCE AVERAGE'}</p>
-                  <p className="font-hud text-2xl font-bold text-indigo-950">{balance.average} / 5</p>
-                </div>
-                <div>
-                  <p className="font-mono text-[10px] font-bold text-emerald-800">{id ? 'PALING KUAT' : 'STRONGEST'}</p>
-                  <p className="text-xs font-bold text-emerald-950">{id ? balance.strongest.labelId : balance.strongest.labelEn}</p>
-                </div>
-                <div>
-                  <p className="font-mono text-[10px] font-bold text-amber-800">{id ? 'BUTUH PERHATIAN' : 'NEEDS CARE'}</p>
-                  <p className="text-xs font-bold text-amber-950">{id ? balance.needsCare.labelId : balance.needsCare.labelEn}</p>
-                </div>
-              </div>
-
-              <div className="grid gap-3 md:grid-cols-2">
-                {HOLISTIC_SEVEN_DIMENSIONS.map((dim) => (
-                  <div key={dim.id} className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-bold text-slate-900">{id ? dim.labelId : dim.labelEn}</p>
-                        <p className="text-[11px] text-slate-600">{id ? dim.taglineId : dim.taglineEn}</p>
-                      </div>
-                      <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-800">
-                        {scores[dim.id]}/5
-                      </span>
-                    </div>
-                    <div className="flex gap-1.5">
-                      {[1, 2, 3, 4, 5].map((val) => (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() => setScores((prev) => ({ ...prev, [dim.id]: val }))}
-                          className={`flex-1 rounded py-1 font-mono text-xs font-bold ${
-                            scores[dim.id] === val
-                              ? 'bg-indigo-700 text-white'
-                              : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          {val}
-                        </button>
-                      ))}
-                    </div>
-                    <input
-                      type="text"
-                      value={introNotes[dim.id] || ''}
-                      onChange={(e) => setIntroNotes((prev) => ({ ...prev, [dim.id]: e.target.value }))}
-                      placeholder={id ? dim.introPromptId : dim.introPromptEn}
-                      className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-2">
-                <label className="block text-xs font-bold text-sky-950">
-                  {id ? 'Satu komitmen kecil minggu ini (opsional — kosongkan untuk pakai saran otomatis)' : 'One small commitment this week (optional)'}
-                </label>
-                <input
-                  type="text"
-                  value={introCommitment}
-                  onChange={(e) => setIntroCommitment(e.target.value)}
-                  placeholder={id ? balance.needsCare.recommendedActionId : balance.needsCare.recommendedActionEn}
-                  className="w-full rounded border border-sky-300 bg-white px-3 py-2 text-xs text-slate-900"
-                />
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleSaveIntro(false)}
-                    className="rounded bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"
-                  >
-                    {id ? 'Simpan Refleksi 7D & Komitmen' : 'Save 7D Reflection & Commitment'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSaveIntro(true)}
-                    className="flex items-center gap-1 rounded border border-sky-400 bg-white px-3 py-2 text-xs font-bold text-sky-900 hover:bg-sky-100"
-                  >
-                    <Plus className="size-3.5" />
-                    {id ? 'Simpan + Jadikan Tugas Hari Ini' : 'Save + Add to Today’s Tasks'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
+          <div hidden={subTab !== 'intro7d'}>
+            <WeeklyReflection key={owner} lang={lang} save={persistReflection} active={subTab==='intro7d'} />
+          </div>
           {subTab === 'thematic' && (
             <div className="space-y-4">
               <div className="grid gap-2 sm:grid-cols-3">
@@ -535,7 +410,7 @@ export const ReflectionsWorkspace: React.FC<ReflectionsWorkspaceProps> = ({
             <div className="space-y-3">
               {history.length === 0 ? (
                 <p className="rounded border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
-                  {id ? 'Belum ada refleksi tersimpan. Mulai dari Pengenalan 7 Dimensi atau Refleksi Tematik.' : 'No saved reflections yet. Start with 7-Dimension Intro or Thematic Reflections.'}
+                  {id ? 'Belum ada refleksi tersimpan. Mulai dari Refleksi mingguan atau Refleksi Tematik.' : 'No saved reflections yet. Start with Weekly reflection or Thematic Reflections.'}
                 </p>
               ) : (
                 history.map((item) => (
@@ -545,7 +420,7 @@ export const ReflectionsWorkspace: React.FC<ReflectionsWorkspaceProps> = ({
                       <span className="font-mono text-[11px] text-slate-500">{item.dateKey}</span>
                     </div>
                     <div className="space-y-1 text-xs text-slate-700">
-                      {item.answers.slice(0, 4).map((ans, idx) => (
+                      {item.answers.map((ans, idx) => (
                         <p key={idx}>
                           <strong className="text-slate-900">{ans.prompt}:</strong> {ans.response}
                         </p>
