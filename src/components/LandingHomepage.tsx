@@ -233,7 +233,7 @@ export function LandingHomepage({ lang, onChangeLang, onOpenAuth }: LandingHomep
         {information === 'privacy' && (
           <div className="mt-4 space-y-3 text-sm leading-relaxed">
             <p>{isId ? 'Catatan jurnal, refleksi, mood, tidur, dan jadwal kalender adalah data pribadi akunmu. Data ini tidak dibagikan secara otomatis kepada mentor, admin, atau platform lain.' : 'Journal entries, reflections, mood, sleep, and calendar details are private to your account. They are not automatically shared with mentors, administrators, or other platforms.'}</p>
-            <p>{isId ? 'Kamu bisa meninjau batas akses data Agnes AI melalui Pengaturan → Privasi setelah masuk.' : 'After you sign in, you can review what data Agnes AI can access under Settings → Privacy.'}</p>
+            <p>{isId ? 'Kamu bisa meninjau batas akses data Level Up Coach melalui Pengaturan → Privasi setelah masuk.' : 'After you sign in, you can review what data Level Up Coach can access under Settings → Privacy.'}</p>
           </div>
         )}
         {information === 'terms' && (

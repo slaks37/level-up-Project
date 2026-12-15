@@ -242,6 +242,8 @@ try {
 
   await page.goto(url);
   await page.getByRole('heading', { level: 1, name: 'Become who you want to be.' }).waitFor();
+  await page.getByText('Level Up Coach', { exact: true }).first().waitFor();
+  assert.equal(await page.getByText(/Agnes AI/i).filter({ visible: true }).count(), 0);
   await section(page, '1. Beranda, pendaftaran, dan profil pemain');
   await page.getByLabel('Membaca selama 15 menit').check();
   await button(page, 'Progresku').click();
@@ -295,7 +297,7 @@ try {
 
   await navigation(page, 'Impian').click();
   await section(page, '4. Peta Impian bekerja dengan pemecahan langkah dan fallback');
-  await button(page, 'Rinci langkah dengan Agnes').click();
+  await button(page, 'Rinci langkah dengan Level Up Coach').click();
   const micro = page.getByText('Tulis satu hasil yang ingin diuji', { exact: false }).first();
   await page.getByText('Lihat langkah kecil', { exact: true }).first().click();
   await micro.waitFor();
@@ -307,8 +309,8 @@ try {
     assert.equal(JSON.stringify(sent).includes(meeting), false);
   }
   aiUnavailable = true;
-  await button(page, 'Rinci langkah dengan Agnes').click();
-  await page.getByText(/Agnes belum tersedia/).waitFor();
+  await button(page, 'Rinci langkah dengan Level Up Coach').click();
+  await page.getByText(/Level Up Coach belum tersedia/).waitFor();
   await micro.waitFor();
   report('Peta Impian memakai respons mock, membatasi payload tujuan dan judul, serta mempertahankan langkah saat proxy gagal.');
 
@@ -373,6 +375,10 @@ try {
   await skill.locator('summary').click();
   await skill.getByText('0 sesi · 0 menit tercatat', { exact: true }).waitFor();
   await navigation(page, 'Lainnya').click();
+  await button(page, 'Level Up Coach').click();
+  await page.getByText('Level Up Coach · Panduan untuk langkah berikutnya', { exact: true }).waitFor();
+  assert.equal(await page.getByText(/Agnes AI/i).filter({ visible: true }).count(), 0);
+  await button(page, 'Hadiah & berita').click();
   await page.getByRole('heading', { name: `Buktikan skill ${skillName}` }).waitFor();
   await page.getByText(`Aktivitas terakhir: ${recurring}.`, { exact: false }).waitFor();
   await page.getByRole('heading', { name: 'BERITA PROMO HARIAN' }).waitFor();

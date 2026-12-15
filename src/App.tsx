@@ -625,7 +625,7 @@ export default function App() {
       );
     } catch {
       if (!silent && breakdownRequest.current === request && playerRef.current?.goal === profile.goal && cloudUserRef.current?.uid === uid) {
-        notify(lang === 'id' ? 'Agnes belum tersedia. Kamu bisa mulai dari langkah yang ada di Peta Impian.' : 'Agnes is unavailable right now. You can start with a step already on your Dream Map.', 'info');
+        notify(lang === 'id' ? 'Level Up Coach belum tersedia. Kamu bisa mulai dari langkah yang ada di Peta Impian.' : 'Level Up Coach is unavailable right now. You can start with a step already on your Dream Map.', 'info');
       }
     } finally {
       if (breakdownRequest.current === request) setIsGeneratingRoadmap(false);
@@ -1670,7 +1670,7 @@ export default function App() {
             )}
             {mobileTab === 'perks' && <div className="anime-panel flex flex-wrap gap-2 p-2">
               <button type="button" onClick={() => setActiveWorkspace('today')} className="rounded bg-slate-100 px-3 py-2 text-sm">{lang === 'id' ? 'Hadiah & berita' : 'Rewards & news'}</button>
-              {agnesV2On && <button type="button" onClick={() => setActiveWorkspace('agnes')} className="rounded bg-sky-50 px-3 py-2 text-sm">Agnes AI</button>}
+              {agnesV2On && <button type="button" onClick={() => setActiveWorkspace('agnes')} className="rounded bg-sky-50 px-3 py-2 text-sm">Level Up Coach</button>}
               <button type="button" onClick={() => setModal({type:'settings',tab:'app'})} className="rounded bg-slate-100 px-3 py-2 text-sm">{lang === 'id' ? 'Pengaturan' : 'Settings'}</button>
             </div>}
             {mobileTab === 'gym' ? (
@@ -1710,7 +1710,7 @@ export default function App() {
                 />
               </Suspense>
             ) : activeWorkspace === 'agnes' && agnesV2On ? (
-              <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-slate-600">Loading Agnes AI 2.0...</div>}>
+              <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-slate-600">{lang === 'id' ? 'Memuat Level Up Coach…' : 'Loading Level Up Coach…'}</div>}>
                 <AgnesCopilotWorkspace
                   player={player}
                   lang={lang}

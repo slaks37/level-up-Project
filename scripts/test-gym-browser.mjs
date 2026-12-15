@@ -132,7 +132,7 @@ try {
   await click(second,'Delete this session');
   await waitFor(async()=> (await getDocs(sessions)).docs[0]?.data().status==='deleted','Deletion did not reach Firestore');
   assert.equal((await getDoc(profileRef)).data().gold,gold);
-  assert.equal(await second.getByRole('button',{name:/Academy|Business Studio|Agnes AI/}).count(),0);
+  assert.equal(await second.getByRole('button',{name:/Academy|Business Studio|Level Up Coach/}).count(),0);
   await nav(second,'Dream');
   await nav(second,'Growth');
   await nav(second,'More');

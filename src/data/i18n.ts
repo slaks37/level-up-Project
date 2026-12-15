@@ -31,7 +31,7 @@ export const I18N = {
     catEdu: 'Pelajar, Mahasiswa & Riset',
     lblCustomProf: "Bagaimana kamu menyebut peranmu?",
     lblGoal: "3. Apa yang ingin kamu wujudkan?",
-    lblGoalHint: "Pilih satu tujuan untuk mulai. Kami susun langkah awalnya dan kamu bisa menyesuaikannya nanti. Saat tersedia, Agnes bisa membantu merincinya.",
+    lblGoalHint: "Pilih satu tujuan untuk mulai. Kami susun langkah awalnya dan kamu bisa menyesuaikannya nanti. Saat tersedia, Level Up Coach bisa membantu merincinya.",
     goalPlaceholder: "Contoh: rutin berjalan kaki, membangun portofolio, atau mulai menabung",
     lblTargetLevel: "4. Target level dalam aplikasi",
     optLvl10: "Level 10",
@@ -77,7 +77,7 @@ export const I18N = {
     btnDailyClearLbl: "Refleksi hari ini",
 
     dreamPanelTitle: "Peta Impian",
-    btnAiRoadmapLbl: "Rinci langkah dengan Agnes",
+    btnAiRoadmapLbl: "Rinci langkah dengan Level Up Coach",
     dreamGoalLabel: "Hal yang ingin kamu wujudkan",
     btnAddStepLbl: "Tambah langkah",
     dreamNearZero: "Pilih satu langkah yang terasa mungkin untuk dimulai.",
@@ -116,7 +116,7 @@ export const I18N = {
     syncConnecting: "Menghubungkan…",
 
     cloudTitle: 'Sinkronisasi Cloud HP & Laptop (Firebase)',
-    aiConfigTitle: 'Konfigurasi AI (Agnes AI / OpenAI Standar)',
+    aiConfigTitle: 'Pengaturan Level Up Coach',
 
     firstVisit: "Setiap perjalanan punya langkah pertama. Apa yang ingin kamu mulai hari ini?",
     returning: "Senang kamu kembali. Pilih langkah yang ingin kamu lanjutkan.",
@@ -165,7 +165,7 @@ export const I18N = {
     catEdu: 'Students, Academics & Research',
     lblCustomProf: "How would you describe your role?",
     lblGoal: "3. What would you like to make happen?",
-    lblGoalHint: "Start with one goal. We’ll map out first steps that you can adjust later. When available, Agnes can help break them down.",
+    lblGoalHint: "Start with one goal. We’ll map out first steps that you can adjust later. When available, Level Up Coach can help break them down.",
     goalPlaceholder: "For example: walk regularly, build a portfolio, or start saving",
     lblTargetLevel: "4. In-app level target",
     optLvl10: "Level 10",
@@ -211,7 +211,7 @@ export const I18N = {
     btnDailyClearLbl: "Reflect on Today",
 
     dreamPanelTitle: "Dream Map",
-    btnAiRoadmapLbl: "Break down steps with Agnes",
+    btnAiRoadmapLbl: "Break down steps with Level Up Coach",
     dreamGoalLabel: "What you want to make happen",
     btnAddStepLbl: "Add a step",
     dreamNearZero: "Choose one step that feels manageable.",
@@ -250,7 +250,7 @@ export const I18N = {
     syncConnecting: "Connecting…",
 
     cloudTitle: 'Phone & Laptop Cloud Sync (Firebase)',
-    aiConfigTitle: 'AI Configuration (Agnes AI / OpenAI Standard)',
+    aiConfigTitle: 'Level Up Coach settings',
 
     firstVisit: "Every journey has a first step. What would you like to start today?",
     returning: "It is good to see you again. Choose where you would like to pick up.",

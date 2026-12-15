@@ -26,7 +26,7 @@ import type {
 } from '../types';
 import { DEFAULT_USER_PRIVACY_SETTINGS, type UserPrivacySettings } from '../engine/v2/privacy';
 import { ModalShell } from './Modals';
-import { AGNES_PRESET_MODELS, testAIConnection } from '../services/aiService';
+import { testAIConnection } from '../services/aiService';
 import {
   getActiveFirebaseProjectId,
   isFirebaseReady,
@@ -36,7 +36,7 @@ import {
   signOutUser,
   signUpWithEmail,
 } from '../services/firebaseService';
-import { loadEnvFirebaseConfig, loadRuntimeFirebaseConfig } from '../services/storageService';
+import { DEFAULT_AI_CONFIG, loadEnvFirebaseConfig, loadRuntimeFirebaseConfig } from '../services/storageService';
 
 interface SettingsModalProps {
   initialTab?: 'ai' | 'cloud' | 'privacy' | 'app';
@@ -85,13 +85,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [privacyDraft, setPrivacyDraft] = useState<UserPrivacySettings>(privacySettings);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
 
-  // Agnes AI State
+  // Coach configuration
   const [preferSharedProxy, setPreferSharedProxy] = useState(
     aiConfig.preferSharedProxy !== false
   );
-  const [proxyBaseUrl, setProxyBaseUrl] = useState(aiConfig.proxyBaseUrl || '');
-  const [baseUrl, setBaseUrl] = useState(aiConfig.baseUrl);
-  const [model, setModel] = useState(aiConfig.model);
+  const [proxyBaseUrl, setProxyBaseUrl] = useState(aiConfig.proxyBaseUrl === DEFAULT_AI_CONFIG.proxyBaseUrl ? '' : aiConfig.proxyBaseUrl || '');
+  const [baseUrl, setBaseUrl] = useState(aiConfig.baseUrl === DEFAULT_AI_CONFIG.baseUrl ? '' : aiConfig.baseUrl);
+  const [model, setModel] = useState(aiConfig.model === DEFAULT_AI_CONFIG.model ? '' : aiConfig.model);
   const [apiKey, setApiKey] = useState(aiConfig.apiKey);
   const [useDevProxy, setUseDevProxy] = useState(aiConfig.useDevProxy);
   const [showKey, setShowKey] = useState(false);
@@ -126,30 +126,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const handleSaveAI = (e: React.FormEvent) => {
     e.preventDefault();
     const nextCfg: AIConfig = {
-      baseUrl: baseUrl.trim() || 'https://apihub.agnes-ai.com/v1',
-      model: model.trim() || 'agnes-2.5-flash',
+      baseUrl: baseUrl.trim() || DEFAULT_AI_CONFIG.baseUrl,
+      model: model.trim() || DEFAULT_AI_CONFIG.model,
       apiKey: apiKey.trim(),
       useDevProxy,
       preferSharedProxy,
-      proxyBaseUrl: proxyBaseUrl.trim(),
+      proxyBaseUrl: proxyBaseUrl.trim() || DEFAULT_AI_CONFIG.proxyBaseUrl,
     };
     onSaveAIConfig(nextCfg);
     onNotify(
       lang === 'id'
-        ? 'Konfigurasi Agnes AI disimpan di perangkat ini!'
-        : 'Agnes AI configuration saved locally!',
+        ? 'Konfigurasi Level Up Coach disimpan di perangkat ini!'
+        : 'Level Up Coach configuration saved locally!',
       'success'
     );
   };
 
   const handleTestAI = async () => {
     const candidate: AIConfig = {
-      baseUrl: baseUrl.trim() || 'https://apihub.agnes-ai.com/v1',
-      model: model.trim() || 'agnes-2.5-flash',
+      baseUrl: baseUrl.trim() || DEFAULT_AI_CONFIG.baseUrl,
+      model: model.trim() || DEFAULT_AI_CONFIG.model,
       apiKey: apiKey.trim(),
       useDevProxy,
       preferSharedProxy,
-      proxyBaseUrl: proxyBaseUrl.trim(),
+      proxyBaseUrl: proxyBaseUrl.trim() || DEFAULT_AI_CONFIG.proxyBaseUrl,
     };
     onSaveAIConfig(candidate);
     setTestingAI(true);
@@ -159,12 +159,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     if (res.ok) {
       setTestResult({
         ok: true,
-        message: `${res.reply || 'OK'} (${res.latencyMs}ms${res.viaSharedProxy ? ' • Shared Proxy' : ' • Direct BYOK'})`,
+        message: `${lang === 'id' ? 'Level Up Coach terhubung' : 'Level Up Coach connected'} (${res.latencyMs} ms)`,
       });
     } else {
       setTestResult({
         ok: false,
-        message: res.error || 'Connection failed',
+        message: lang === 'id' ? 'Level Up Coach belum terhubung. Periksa pengaturan koneksi.' : 'Level Up Coach could not connect. Check the connection settings.',
       });
     }
   };
@@ -318,7 +318,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           }`}
         >
           <Cpu className="w-3.5 h-3.5 text-orange-400 shrink-0" />
-          <span className="truncate">Agnes AI</span>
+          <span className="truncate">Level Up Coach</span>
         </button>
         <button
           type="button"
@@ -352,16 +352,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </button>
       </div>
 
-      {/* TAB 1: AGNES AI (SHARED PROXY + PERSONAL BYOK) */}
+      {/* Coach configuration */}
       {tab === 'ai' && (
         <form onSubmit={handleSaveAI} className="space-y-3">
           {/* Shared Admin AI Status Banner */}
           <div className="p-3 rounded bg-emerald-50 border border-emerald-200 text-xs space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-emerald-900">
-                {lang === 'id'
-                  ? 'Shared Agnes AI (API Key dari Admin)'
-                  : 'Shared Agnes AI (Admin-Provided Key)'}
+                Level Up Coach
               </span>
               <span
                 className={`font-mono text-[9px] font-bold px-2 py-0.5 rounded uppercase ${
@@ -371,15 +369,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }`}
               >
                 {sharedAIConfig?.enabled && sharedAIConfig?.proxyConfigured
-                  ? `${sharedAIConfig.model} • ${sharedAIConfig.dailyLimit}/hari`
+                  ? `${sharedAIConfig.dailyLimit}${lang === 'id' ? '/hari' : '/day'}`
                   : lang === 'id'
                     ? 'Menunggu Admin'
                     : 'Awaiting Admin'}
               </span>
             </div>
             <p className="text-xs text-emerald-900">{lang === 'id'
-              ? 'Agnes merinci langkah kecil di Peta Impian. Saran harian memakai catatan yang kamu simpan di Level Up.'
-              : 'Agnes breaks down roadmap milestones. Daily suggestions use the records you save in Level Up.'}</p>
+              ? 'Level Up Coach merinci langkah kecil di Peta Impian. Saran harian memakai catatan yang kamu simpan di Level Up.'
+              : 'Level Up Coach breaks down roadmap milestones. Daily suggestions use the records you save in Level Up.'}</p>
             <label className="flex items-center gap-2 text-[11px] text-emerald-800 cursor-pointer">
               <input
                 type="checkbox"
@@ -395,147 +393,136 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </label>
           </div>
 
-          <div className="p-2.5 rounded bg-sky-50 border border-sky-200 text-[11px] text-sky-900">
-            <p className="font-bold">
-              {lang === 'id'
-                ? 'Opsional: Gunakan API Key Pribadi (BYOK / Offline Fallback)'
-                : 'Optional: Bring Your Own Agnes AI / OpenAI Key (BYOK)'}
-            </p>
-            <p className="text-sky-700 mt-0.5">
-              {lang === 'id'
-                ? 'API Key pribadi disimpan hanya di perangkat ini (tidak pernah diunggah ke Firestore).'
-                : 'Personal API keys stay private on this device only (never uploaded to Firestore).'}
-            </p>
-          </div>
+          <details className="rounded border border-slate-200 p-2.5">
+            <summary className="cursor-pointer text-xs font-bold text-slate-800">
+              {lang === 'id' ? 'Pengaturan koneksi lanjutan' : 'Advanced connection settings'}
+            </summary>
+            <div className="mt-3 space-y-3">
+              <div className="p-2.5 rounded bg-sky-50 border border-sky-200 text-[11px] text-sky-900">
+                <p className="font-bold">
+                  {lang === 'id'
+                    ? 'Opsional: Gunakan API Key Pribadi (BYOK / Offline Fallback)'
+                    : 'Optional: Use a personal API key'}
+                </p>
+                <p className="text-sky-700 mt-0.5">
+                  {lang === 'id'
+                    ? 'API Key pribadi disimpan hanya di perangkat ini (tidak pernah diunggah ke Firestore).'
+                    : 'Personal API keys stay private on this device only (never uploaded to Firestore).'}
+                </p>
+              </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Shared Proxy Server URL (Opsional)
-            </label>
-            <input
-              type="text"
-              value={proxyBaseUrl}
-              onChange={(e) => setProxyBaseUrl(e.target.value)}
-              placeholder="/api (otomatis lokal) atau URL Render/Cloud Run"
-              className="w-full px-3 py-1.5 rounded border border-slate-300 font-mono text-[11px] text-slate-900 focus:outline-none focus:border-sky-600"
-            />
-          </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Shared Proxy Server URL (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={proxyBaseUrl}
+                  onChange={(e) => setProxyBaseUrl(e.target.value)}
+                  placeholder="/api (otomatis lokal) atau URL Render/Cloud Run"
+                  className="w-full px-3 py-1.5 rounded border border-slate-300 font-mono text-[11px] text-slate-900 focus:outline-none focus:border-sky-600"
+                />
+              </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              API Base URL (OpenAI Standard)
-            </label>
-            <input
-              type="url"
-              required
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="https://apihub.agnes-ai.com/v1"
-              className="w-full px-3 py-2 rounded border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:border-sky-600"
-            />
-          </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  API Base URL (OpenAI Standard)
+                </label>
+                <input
+                  type="url"
+                  value={baseUrl}
+                  onChange={(e) => setBaseUrl(e.target.value)}
+                  placeholder={lang === 'id' ? 'URL bawaan' : 'Default URL'}
+                  className="w-full px-3 py-2 rounded border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:border-sky-600"
+                />
+              </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Model Name</label>
-            <input
-              type="text"
-              required
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              placeholder="agnes-2.5-flash"
-              className="w-full px-3 py-2 rounded border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:border-sky-600"
-            />
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
-              {AGNES_PRESET_MODELS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => setModel(preset.id)}
-                  className={`font-mono text-[10px] px-2 py-0.5 rounded border transition ${
-                    model === preset.id
-                      ? 'bg-slate-900 text-orange-400 border-slate-900'
-                      : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-sky-500'
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Model Name</label>
+                <input
+                  type="text"
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  placeholder={lang === 'id' ? 'Model bawaan' : 'Default model'}
+                  className="w-full px-3 py-2 rounded border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:border-sky-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {lang === 'id' ? 'API key pribadi' : 'Personal API key'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showKey ? 'text' : 'password'}
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                    placeholder="sk-..."
+                    autoComplete="off"
+                    className="w-full pl-3 pr-10 py-2 rounded border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:border-sky-600"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowKey((v) => !v)}
+                    className="absolute right-2.5 top-2 text-slate-500 hover:text-slate-900"
+                  >
+                    {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {import.meta.env.DEV && (
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={useDevProxy}
+                    onChange={(e) => setUseDevProxy(e.target.checked)}
+                    className="rounded border-slate-300 accent-sky-600"
+                  />
+                  <span>
+                    {lang === 'id'
+                      ? 'Gunakan Vite Dev Proxy jika terkena CORS saat dev lokal'
+                      : 'Use Vite Dev Proxy if CORS is blocked during local dev'}
+                  </span>
+                </label>
+              )}
+
+              {testResult && (
+                <div
+                  className={`p-2.5 rounded border text-xs font-mono ${
+                    testResult.ok
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                      : 'bg-rose-50 border-rose-300 text-rose-800'
                   }`}
                 >
-                  {preset.id}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Agnes AI API Key (Bearer Token)
-            </label>
-            <div className="relative">
-              <input
-                type={showKey ? 'text' : 'password'}
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder="sk-... / agnes-..."
-                autoComplete="off"
-                className="w-full pl-3 pr-10 py-2 rounded border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:border-sky-600"
-              />
-              <button
-                type="button"
-                onClick={() => setShowKey((v) => !v)}
-                className="absolute right-2.5 top-2 text-slate-500 hover:text-slate-900"
-              >
-                {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          {import.meta.env.DEV && (
-            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={useDevProxy}
-                onChange={(e) => setUseDevProxy(e.target.checked)}
-                className="rounded border-slate-300 accent-sky-600"
-              />
-              <span>
-                {lang === 'id'
-                  ? 'Gunakan Vite Dev Proxy (/api/agnes) jika terkena CORS saat dev lokal'
-                  : 'Use Vite Dev Proxy (/api/agnes) if CORS is blocked during local dev'}
-              </span>
-            </label>
-          )}
-
-          {testResult && (
-            <div
-              className={`p-2.5 rounded border text-xs font-mono ${
-                testResult.ok
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                  : 'bg-rose-50 border-rose-300 text-rose-800'
-              }`}
-            >
-              {testResult.ok ? '✓ ' : '✗ '}
-              {testResult.message}
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <button
-              type="button"
-              disabled={testingAI}
-              onClick={handleTestAI}
-              className="py-2 px-3 rounded border border-sky-400 bg-sky-50 hover:bg-sky-100 text-sky-800 font-hud font-bold text-xs uppercase flex items-center justify-center gap-1.5 btn-anime"
-            >
-              {testingAI ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <CheckCircle2 className="w-3.5 h-3.5" />
+                  {testResult.ok ? '✓ ' : '✗ '}
+                  {testResult.message}
+                </div>
               )}
-              <span>{lang === 'id' ? 'TES KONEKSI AI' : 'TEST AI CONNECTION'}</span>
-            </button>
-            <button
-              type="submit"
-              className="py-2 px-3 rounded bg-slate-900 hover:bg-sky-700 text-white font-hud font-bold text-xs uppercase btn-anime"
-            >
-              {lang === 'id' ? 'SIMPAN KONFIGURASI' : 'SAVE CONFIG'}
-            </button>
-          </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={testingAI}
+                  onClick={handleTestAI}
+                  className="py-2 px-3 rounded border border-sky-400 bg-sky-50 hover:bg-sky-100 text-sky-800 font-hud font-bold text-xs uppercase flex items-center justify-center gap-1.5 btn-anime"
+                >
+                  {testingAI ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
+                  <span>{lang === 'id' ? 'TES KONEKSI AI' : 'TEST AI CONNECTION'}</span>
+                </button>
+                <button
+                  type="submit"
+                  className="py-2 px-3 rounded bg-slate-900 hover:bg-sky-700 text-white font-hud font-bold text-xs uppercase btn-anime"
+                >
+                  {lang === 'id' ? 'SIMPAN KONFIGURASI' : 'SAVE CONFIG'}
+                </button>
+              </div>
+            </div>
+          </details>
         </form>
       )}
 
@@ -865,16 +852,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 },
                 {
                   key: 'sharePrivateJournalWithAgnes' as const,
-                  titleId: 'Izinkan Agnes AI membaca catatan refleksi jurnal pribadi',
-                  titleEn: 'Allow Agnes AI to read private journal reflections',
+                  titleId: 'Izinkan Level Up Coach membaca catatan refleksi jurnal pribadi',
+                  titleEn: 'Allow Level Up Coach to read private journal reflections',
                   descId: 'Default: OFF. Hanya berlaku untuk mode Personal Coach / Wellness.',
                   descEn: 'Default: OFF. Scoped only to Personal Coach / Wellness modes.',
                   sensitive: true,
                 },
                 {
                   key: 'shareHealthMetricsWithAgnes' as const,
-                  titleId: 'Izinkan Agnes AI membaca metrik tidur & energi harian',
-                  titleEn: 'Allow Agnes AI to read daily sleep & energy metrics',
+                  titleId: 'Izinkan Level Up Coach membaca metrik tidur & energi harian',
+                  titleEn: 'Allow Level Up Coach to read daily sleep & energy metrics',
                   descId: 'Default: OFF. PII (email/HP/NIK) tetap otomatis disensor.',
                   descEn: 'Default: OFF. PII (email/phone/ID) is always automatically redacted.',
                   sensitive: true,

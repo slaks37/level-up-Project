@@ -149,8 +149,8 @@ export const AgnesCopilotWorkspace: React.FC<AgnesCopilotWorkspaceProps> = ({
         <span className="font-mono text-[10px] font-bold text-slate-800 flex items-center gap-1.5">
           <Bot className="w-4 h-4 text-sky-600" />
           {id
-            ? 'Agnes AI · Panduan untuk langkah berikutnya'
-            : 'Agnes AI · Guidance for your next step'}
+            ? 'Level Up Coach · Panduan untuk langkah berikutnya'
+            : 'Level Up Coach · Guidance for your next step'}
         </span>
         <button
           type="button"
@@ -207,7 +207,7 @@ export const AgnesCopilotWorkspace: React.FC<AgnesCopilotWorkspaceProps> = ({
             <div className="py-8 text-center space-y-2">
               <Sparkles className="w-6 h-6 text-sky-600 mx-auto" />
               <p className="font-bold text-slate-800">
-                {id ? `Agnes siap membantu dalam mode ${activeMode.labelId}` : `Agnes ready in ${activeMode.labelEn} mode`}
+                {id ? `Level Up Coach siap membantu dalam mode ${activeMode.labelId}` : `Level Up Coach is ready in ${activeMode.labelEn} mode`}
               </p>
               <button
                 type="button"
@@ -269,7 +269,7 @@ export const AgnesCopilotWorkspace: React.FC<AgnesCopilotWorkspaceProps> = ({
             type="text"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            aria-label={id ? 'Apa yang ingin kamu bahas dengan Agnes?' : 'What would you like to discuss with Agnes?'}
+            aria-label={id ? 'Apa yang ingin kamu bahas dengan Level Up Coach?' : 'What would you like to discuss with Level Up Coach?'}
             placeholder={id ? activeMode.promptHintId : activeMode.promptHintEn}
             className="flex-grow rounded border border-slate-300 px-3 py-2 text-xs"
           />

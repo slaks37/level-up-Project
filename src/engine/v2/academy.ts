@@ -118,7 +118,7 @@ export const STARTER_ACADEMY_COURSES: readonly AcademyCourse[] = [
             linkedCanvasType: 'social_problem',
             linkedDreamStageCode: 'sociopreneur_02_discover',
             contentId:
-              'Banyak usaha sosial gagal bukan karena niatnya kurang mulia, melainkan karena membangun solusi atas asumsi pribadi. Di LevelUp 2.0, setiap ide awal dari pikiran maupun Agnes AI diberi label **Asumsi** hingga dibuktikan lewat wawancara langsung, observasi komunitas, atau transaksi nyata.',
+              'Banyak usaha sosial gagal bukan karena niatnya kurang mulia, melainkan karena membangun solusi atas asumsi pribadi. Di LevelUp 2.0, setiap ide awal dari pikiran maupun Level Up Coach diberi label **Asumsi** hingga dibuktikan lewat wawancara langsung, observasi komunitas, atau transaksi nyata.',
             contentEn:
               'Most social ventures fail not from lack of passion, but from building on untested assumptions. In LevelUp 2.0, every initial idea or AI suggestion is tagged as an **Assumption** until verified by customer interviews, field observations, or real transactions.',
             autoQuestTemplate: {
@@ -160,7 +160,7 @@ export const STARTER_ACADEMY_COURSES: readonly AcademyCourse[] = [
               },
               {
                 id: 'q2',
-                promptId: 'Di LevelUp 2.0, apakah draf Business Model Canvas hasil bantuan Agnes AI langsung menaikkan Business Level?',
+                promptId: 'Di LevelUp 2.0, apakah draf Business Model Canvas hasil bantuan Level Up Coach langsung menaikkan Business Level?',
                 promptEn: 'In LevelUp 2.0, does an AI-drafted Business Model Canvas automatically raise your Business Level?',
                 optionsId: [
                   'Ya, selama jumlah kata mencukupi.',
