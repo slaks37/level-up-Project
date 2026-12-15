@@ -1022,7 +1022,7 @@ export function subscribeJournal(
 export async function saveJournalEntry(uid: string, entry: JournalEntry): Promise<void> {
   if (!firestoreDb) throw new Error('Firestore unavailable');
   const { id, ...data } = entry;
-  await setDoc(doc(firestoreDb, 'users', uid, 'journal', id), data);
+  await setDoc(doc(firestoreDb, 'users', uid, 'journal', id), stripUndefined(data));
 }
 
 // =========================================================================

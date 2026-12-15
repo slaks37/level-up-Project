@@ -103,6 +103,7 @@ import type { AwakeningV2Result } from './components/AwakeningV2Modal';
 import { splitRoadmapTasks } from './services/aiService';
 import { Header } from './components/Header';
 import { MobileNav } from './components/MobileNav';
+import { PlayerOverview } from './components/PlayerOverview';
 import { AuthView } from './components/AuthView';
 import { AwakeningView } from './components/AwakeningView';
 import { buildCapturedTargetPlan, getActiveDreamStep, getCurrentDreamSteps, getRoadmapActions, planDailyFocus, type DailyTaskSuggestion } from './engine/coaching';
@@ -1715,7 +1716,7 @@ export default function App() {
   const Content = shouldShowLandingHome ? 'div' : 'main';
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className={`min-h-screen flex flex-col ${player && !isAdminView && !shouldShowAuthGate && !shouldShowLandingHome ? "player-app" : ""}`}>
       {!shouldShowLandingHome && (
         <Header
           lang={lang}
@@ -1863,7 +1864,7 @@ export default function App() {
             />
           </div>
         ) : (
-          <section className="space-y-5">
+          <section className="player-shell space-y-5">
             <MobileNav activeTab={mobileTab} onSelectTab={navigateApp} pendingTasksCount={pendingTasksCount} lang={lang} />
             {mobileTab === 'skills' && (academyOn || studioOn) && (
               <div className="anime-panel flex flex-wrap gap-2 p-2">
@@ -1987,10 +1988,17 @@ export default function App() {
               </Suspense>
             ) : (
             <>
-            {(mobileTab === 'status' || mobileTab === 'tasks') && <div className="flex gap-2">
+            {(mobileTab === 'status' || mobileTab === 'tasks') && <div className="today-tabs flex gap-2">
               <button type="button" aria-pressed={mobileTab === 'status'} onClick={() => navigateApp('status')} className="rounded border border-slate-300 bg-white px-4 py-2 text-sm">{lang === 'id' ? 'Ringkasan' : 'Overview'}</button>
               <button type="button" aria-pressed={mobileTab === 'tasks'} onClick={() => navigateApp('tasks')} className="rounded border border-slate-300 bg-white px-4 py-2 text-sm">{lang === 'id' ? 'Tugas' : 'Tasks'}</button>
             </div>}
+            {mobileTab === 'status' && <PlayerOverview
+              key={journal.key} player={displayPlayer ?? player} lang={lang} dateKey={dateKey}
+              coin={coinConfig.coinSymbol || 'KOIN'} checkIn={openCheckIn}
+              tasks={() => navigateApp('tasks')} dream={() => navigateApp('dream')}
+              add={() => setModal({type:'addQuest'})}
+              complete={quest=>setModal({type:'completeQuest',quest})}
+            />}
             {mobileTab === 'status' && completedGym.some(record=>record.dateKey===dateKey) && <section className="anime-panel flex flex-wrap items-center justify-between gap-2 p-3">
               <div className="min-w-0"><h2 className="font-bold">{lang === 'id' ? 'Latihan hari ini' : 'Today’s workouts'}</h2>
                 <ul className="text-sm text-slate-700">{completedGym.filter(record=>record.dateKey===dateKey).map(record=>
@@ -2000,40 +2008,6 @@ export default function App() {
             {journal.syncError && <p role="status" className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
               {lang === 'id' ? 'Jurnal tersimpan di perangkat. Sinkronisasi Cloud sedang bermasalah.' : 'Journal is on this device. Cloud sync is currently unavailable.'}
             </p>}
-            {reflection && <div className={mobileTab === 'status' ? 'space-y-3 block' : 'hidden'}>
-              <DailyReflectionCard lang={lang} reflection={reflection} />
-              <div className="anime-panel flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs">
-                <span className="font-semibold text-slate-700">
-                  {lang === 'id' ? 'Ruang Bertumbuh & Pendamping Harian:' : 'Daily Growth & Companion Spaces:'}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  <button type="button" onClick={() => openWellbeingWorkspace('reflections')} className="rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-bold text-indigo-900 hover:bg-indigo-100">
-                    {lang === 'id' ? 'Refleksi 7D & Tematik' : '7D & Thematic Reflections'}
-                  </button>
-                  <button type="button" onClick={() => openWellbeingWorkspace('library')} className="rounded border border-sky-200 bg-sky-50 px-2.5 py-1 font-bold text-sky-900 hover:bg-sky-100">
-                    {lang === 'id' ? 'Bacaan, Musik & RTT' : 'Readings, Music & RTT'}
-                  </button>
-                  <button type="button" onClick={() => openWellbeingWorkspace('community')} className="rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-900 hover:bg-emerald-100">
-                    {lang === 'id' ? 'Komunitas' : 'Community'}
-                  </button>
-                  <button type="button" onClick={() => openWellbeingWorkspace('commitments')} className="rounded border border-amber-200 bg-amber-50 px-2.5 py-1 font-bold text-amber-900 hover:bg-amber-100">
-                    {lang === 'id' ? `Komitmen & Amazfit (${commitments.length})` : `Commitments & Watch (${commitments.length})`}
-                  </button>
-                </div>
-              </div>
-            </div>}
-            {(isFeatureEnabled(featureFlags, 'awakeningV2', { isInternalStaff: isAdmin }) ||
-              isFeatureEnabled(featureFlags, 'pathways', { isInternalStaff: isAdmin }) ||
-              Boolean(player.awakeningV2Completed)) && (
-              <div className={mobileTab === 'status' ? 'block' : 'hidden'}>
-                <DimensionsHudPanel
-                  player={player}
-                  lang={lang}
-                  showUpgradeBanner={isFeatureEnabled(featureFlags, 'awakeningV2', { isInternalStaff: isAdmin })}
-                  onOpenAwakeningV2={() => setModal({ type: 'awakeningV2' })}
-                />
-              </div>
-            )}
             {/* ROW 1: STATUS | NUTRITION | ENERGY */}
             <div
               className={`${
@@ -2052,6 +2026,40 @@ export default function App() {
               </div>
             </div>
 
+            {(isFeatureEnabled(featureFlags, 'awakeningV2', { isInternalStaff: isAdmin }) ||
+              isFeatureEnabled(featureFlags, 'pathways', { isInternalStaff: isAdmin }) ||
+              Boolean(player.awakeningV2Completed)) && (
+              <div className={mobileTab === 'status' ? 'block' : 'hidden'}>
+                <DimensionsHudPanel
+                  player={player}
+                  lang={lang}
+                  showUpgradeBanner={isFeatureEnabled(featureFlags, 'awakeningV2', { isInternalStaff: isAdmin })}
+                  onOpenAwakeningV2={() => setModal({ type: 'awakeningV2' })}
+                />
+              </div>
+            )}
+            {reflection && <div className={mobileTab === 'status' ? 'player-reflection space-y-4 block' : 'hidden'}>
+              <DailyReflectionCard lang={lang} reflection={reflection} />
+              <div className="anime-panel flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs">
+                <span className="font-semibold text-slate-700">
+                  {lang === 'id' ? 'Ruang bertumbuh' : 'Growth spaces'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  <button type="button" onClick={() => openWellbeingWorkspace('reflections')} className="rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-bold text-indigo-900 hover:bg-indigo-100">
+                    {lang === 'id' ? 'Refleksi 7D & Tematik' : '7D & Thematic Reflections'}
+                  </button>
+                  <button type="button" onClick={() => openWellbeingWorkspace('library')} className="rounded border border-sky-200 bg-sky-50 px-2.5 py-1 font-bold text-sky-900 hover:bg-sky-100">
+                    {lang === 'id' ? 'Bacaan, Musik & RTT' : 'Readings, Music & RTT'}
+                  </button>
+                  <button type="button" onClick={() => openWellbeingWorkspace('community')} className="rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-900 hover:bg-emerald-100">
+                    {lang === 'id' ? 'Komunitas' : 'Community'}
+                  </button>
+                  <button type="button" onClick={() => openWellbeingWorkspace('commitments')} className="rounded border border-amber-200 bg-amber-50 px-2.5 py-1 font-bold text-amber-900 hover:bg-amber-100">
+                    {lang === 'id' ? `Komitmen & Amazfit (${commitments.length})` : `Commitments & Watch (${commitments.length})`}
+                  </button>
+                </div>
+              </div>
+            </div>}
             {/* ROW 2: DREAM ROADMAP | DAILY TASKS | AUTO SKILL ARSENAL */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div

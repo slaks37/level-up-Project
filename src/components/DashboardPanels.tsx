@@ -45,7 +45,7 @@ export const StatusPanel: React.FC<{
   coinConfig?: CoinEconomyConfig;
 }> = ({ player, lang, coinConfig = DEFAULT_COIN_ECONOMY }) => {
   const activeStage = getActiveStage(player);
-  const expPct = Math.min(100, Math.round((player.exp / Math.max(1, player.maxExp)) * 100));
+
   const today = getTodayDateKey();
   const dailyStreak = getEffectiveStreak(player.streak, player.lastActiveStreakDate, today);
   const taskStreak = getEffectiveStreak(player.taskStreak, player.lastTaskStreakDate, today);
@@ -104,40 +104,6 @@ export const StatusPanel: React.FC<{
 
       <div className="p-4 flex-grow flex flex-col justify-between space-y-3.5">
         <div>
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="font-hud font-bold text-xl text-slate-900 leading-tight truncate">
-                {player.name}
-              </h2>
-              <p className="text-xs font-semibold text-sky-700 truncate">
-                {player.profession} • {activeStage.title}
-              </p>
-            </div>
-            <div className="text-right flex-shrink-0">
-              <span className="font-mono text-[10px] text-slate-500 block">LEVEL</span>
-              <span className="font-hud font-bold text-2xl text-orange-600 leading-none">
-                {player.level}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-3">
-            <div className="flex justify-between font-mono text-[10px] font-bold mb-1">
-              <span className="text-slate-600">
-                {lang === 'id' ? 'PROGRES LEVEL' : 'LEVEL PROGRESS'}
-              </span>
-              <span className="text-sky-700">
-                {player.exp} / {player.maxExp} EXP
-              </span>
-            </div>
-            <div className="w-full h-2.5 bg-slate-200 rounded-sm overflow-hidden border border-slate-300">
-              <div
-                className="h-full bg-sky-600 hud-bar-fill transition-all duration-300"
-                style={{ width: `${expPct}%` }}
-              />
-            </div>
-          </div>
-
           <div className="grid grid-cols-2 gap-2 mt-3">
             <div className="p-2 rounded bg-amber-50 border border-amber-200">
               <div className="flex items-center justify-between gap-1">

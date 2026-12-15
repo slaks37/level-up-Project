@@ -445,10 +445,10 @@ export function GymWorkspace({ player, evidence, lang, journal, data, onEditProf
   const chartRecords = records.filter(record=>range==='all' || record.finishedAt >= Date.now()-(+range*86400000));
   return <div className="space-y-4">
     {data.draft ? <h1 className="font-hud text-lg font-bold text-slate-900">{local(lang,'Gym · Latihan aktif','Gym · Active workout')}</h1> :
-    <section className="overflow-hidden rounded-xl border border-sky-900 bg-slate-950 p-5 text-white sm:p-7">
-      <Dumbbell className="mb-2 size-7 text-sky-300" aria-hidden="true"/>
+    <section className="overflow-hidden rounded-xl border border-sky-100 bg-gradient-to-r from-sky-50 to-emerald-50 p-5 text-sky-950 sm:p-7">
+      <Dumbbell className="mb-2 size-7 text-sky-700" aria-hidden="true"/>
       <h1 className="font-hud text-3xl font-bold">{local(lang,'Gym & Kesehatan','Gym & Wellness')}</h1>
-      <p className="mt-1 text-sm text-slate-300">{local(lang,'Sedikit lebih kuat setiap hari. Catat set dan repetisi, lalu sesuaikan latihan dengan perasaan tubuhmu.','A little stronger every day. Log sets and reps, then adjust your training to how your body feels.')}</p>
+      <p className="mt-1 text-sm text-slate-700">{local(lang,'Sedikit lebih kuat setiap hari. Catat set dan repetisi, lalu sesuaikan latihan dengan perasaan tubuhmu.','A little stronger every day. Log sets and reps, then adjust your training to how your body feels.')}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {!profile ? <button className={primary} type="button" onClick={onEditProfile}>{local(lang,'Isi profil latihan','Set up workout profile')}</button> :
           <><button className={primary} type="button" onClick={()=>data.draft?setTab('overview'):template&&start(template)} disabled={!data.draft && (!canStart || !template?.targets.length)}>
