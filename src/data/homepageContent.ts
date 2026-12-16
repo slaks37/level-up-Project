@@ -9,9 +9,9 @@ export interface PersonaPathItem {
   suggestedGoal: string;
 }
 
-export const HERO_YOUTUBE_ID = 'ZP_SPrmzwo0';
+export const HERO_YOUTUBE_ID = 'qKaItH9jcpc';
 export const HERO_YOUTUBE_WATCH_URL = `https://youtu.be/${HERO_YOUTUBE_ID}`;
-export const HERO_PLAYER_EMBED_URL = `https://www.youtube.com/embed/${HERO_YOUTUBE_ID}?autoplay=1&mute=1&rel=0&playsinline=1`;
+export const HERO_VIDEO = '/levelup-qKaItH9jcpc.mp4';
 
 export const PUBLIC_NAV_LINKS = [
   { href: '#beranda', label: 'Beranda', labelEn: 'Home' },

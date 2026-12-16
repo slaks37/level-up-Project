@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ExternalLink, Play, Pause } from 'lucide-react';
 import type { Language } from '../../types';
-import { HERO_PLAYER_EMBED_URL, HERO_YOUTUBE_WATCH_URL } from '../../data/homepageContent';
+import { HERO_VIDEO, HERO_YOUTUBE_WATCH_URL } from '../../data/homepageContent';
 import { trackHomepageEvent } from '../../services/homepageEvents';
 
 const chapters = {
@@ -115,12 +115,9 @@ function Teaser({ isId }: { isId: boolean }) {
     <section ref={box} id="teaser" className="film scroll-mt-16">
       <div>
         {play && (
-          <iframe
-            title={isId ? 'Teaser Level Up' : 'Level Up teaser'}
-            src={HERO_PLAYER_EMBED_URL}
-            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
+          <video
+            aria-label={isId ? 'Teaser Level Up' : 'Level Up teaser'}
+            src={HERO_VIDEO} controls playsInline preload="metadata"
           />
         )}
       </div>
