@@ -105,6 +105,7 @@ import type { AwakeningV2Result } from './components/AwakeningV2Modal';
 import { splitRoadmapTasks } from './services/aiService';
 import { Header } from './components/Header';
 import { MobileNav } from './components/MobileNav';
+import { savedPush, disablePush } from './services/goalPush';
 import { GoalReview } from './components/GoalReview';
 import { goalGroups, recordGoalUpdate } from './engine/goalReview';
 import { PlayerOverview } from './components/PlayerOverview';
@@ -449,6 +450,8 @@ export default function App() {
       setSyncStatus('connecting');
       unsubAuth = subscribeAuth((user) => {
         if (cancelled) return;
+        const push = savedPush();
+        if (push && push.uid !== user?.uid) void disablePush().catch(() => {});
         cloudUserRef.current = user;
         setCloudUser(user);
         setAdminRole(null);
@@ -1941,7 +1944,7 @@ export default function App() {
               add={() => setModal({type:'addQuest'})}
               complete={quest=>setModal({type:'completeQuest',quest})}
             />}
-            {mobileTab === 'status' && <GoalReview key={journal.key} player={displayPlayer ?? player}
+            {mobileTab === 'status' && <GoalReview uid={cloudUser?.uid} key={journal.key} player={displayPlayer ?? player}
               date={dateKey} lang={lang} edit={() => setModal({type:'editDream', append:true})}
               save={(anchor, update) => {
                 const current = playerRef.current;

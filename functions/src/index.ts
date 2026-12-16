@@ -222,3 +222,4 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthedReq, res: Response) => {
 });
 
 export const api = onRequest({ region: 'asia-southeast2', maxInstances: 10 }, app);
+export { goalPushSettings, goalPushDaily } from './push';

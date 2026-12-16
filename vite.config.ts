@@ -44,6 +44,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['/goal-push.js'],
         clientsClaim: true,
         skipWaiting: true,
         cleanupOutdatedCaches: true,

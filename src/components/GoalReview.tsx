@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { GoalReminder } from './GoalReminder';
+import { useEffect, useState } from 'react';
 import type { Language, PlayerProfile } from '../types';
 import { goalGroups, type GoalUpdate } from '../engine/goalReview';
 import { getNextRoadmapAction } from '../engine/coaching';
 
 type Props = {
+  uid?: string;
   player: PlayerProfile;
   lang: Language;
   date: string;
@@ -14,6 +16,13 @@ type Props = {
 export function GoalReview(props: Props) {
   const { player, lang, date, edit } = props;
   const id = lang === 'id';
+  useEffect(() => {
+    const show = () => document.getElementById('goal-review')?.scrollIntoView({block:'center'});
+    const open = (event: MessageEvent) => { if (event.data === 'open-goal-review') show(); };
+    if (location.hash === '#goal-review') show();
+    navigator.serviceWorker?.addEventListener('message', open);
+    return () => navigator.serviceWorker?.removeEventListener('message', open);
+  }, []);
   const groups = goalGroups(player);
   const [selected, select] = useState('');
   const group =
@@ -24,7 +33,7 @@ export function GoalReview(props: Props) {
   const wins = player.dreamSteps.filter((s) => s.updates?.at(-1)?.status === 'achieved');
   const recent = wins.filter((s) => s.updates?.at(-1)?.date === date);
   return (
-    <section className="anime-panel space-y-3 p-4 sm:p-5 break-words">
+    <section id="goal-review" className="anime-panel space-y-3 p-4 sm:p-5 break-words">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-teal-800">
           Level Up Coach · {id ? 'Progres hari ini' : 'Daily progress'}
@@ -89,6 +98,7 @@ export function GoalReview(props: Props) {
           }}
         />
       )}
+      {props.uid && <GoalReminder uid={props.uid} lang={lang} />}
     </section>
   );
 }

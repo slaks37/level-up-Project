@@ -35,6 +35,9 @@ jobs:
       - name: Verify migration scripts syntax & PWA assets
         run: node --check scripts/migrations/m2-privacy-backfill.mjs && node --check scripts/migrations/m4-wallet-snapshot.mjs && test -f dist/sw.js && test -f dist/manifest.webmanifest
 
+      - name: Check daily Web Push scheduler and service worker
+        run: npm --prefix functions ci && npm --prefix functions run test:reminders
+
       - name: Install backend server dependencies
         run: npm --prefix server ci
 

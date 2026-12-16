@@ -1,3 +1,4 @@
+import {savedPush, disablePush} from './goalPush';
 import { assignableAdminRoles, type AdminRole, type AssignableAdminRole } from '../engine/access';
 import { initializeApp, getApps, deleteApp, type FirebaseApp } from 'firebase/app';
 import {
@@ -231,6 +232,7 @@ export async function reloadCurrentUser(): Promise<User | null> {
 
 export async function signOutUser(): Promise<void> {
   if (!firebaseAuth) return;
+  if (savedPush()) await disablePush().catch(() => {});
   await signOut(firebaseAuth);
 }
 
