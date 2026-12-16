@@ -1,0 +1,35 @@
+name: Daily goal reminders
+on:
+  schedule:
+    - cron: '2,17,32,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: levelup-goal-reminders
+  cancel-in-progress: false
+
+jobs:
+  send:
+    if: github.ref == 'refs/heads/main' && github.repository == 'slaks37/level-up-Project'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - name: Deliver due reminders
+        env:
+          LEVELUP_PUSH_RUNNER: ${{ secrets.LEVELUP_PUSH_RUNNER }}
+        run: node lib/queueRunner.js

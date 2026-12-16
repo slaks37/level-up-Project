@@ -321,6 +321,27 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Only the dedicated Node runner may query subscriptions. Profile reads require opt-in.
+    function isReminderRunner() {
+      return isAuthenticated() &&
+        request.auth.uid == get(/databases/$(database)/documents/pushInternal/runner).data.uid;
+    }
+
+    match /pushInternal/public {
+      allow get: if isAuthenticated();
+    }
+
+    match /goalPushQueue/{uid} {
+      allow get: if isOwner(uid) || isReminderRunner();
+      allow list: if isReminderRunner();
+      allow create, update: if (isOwner(uid) || isReminderRunner()) &&
+        request.resource.data.keys().hasOnly(['due','devices']) &&
+        request.resource.data.due is int && request.resource.data.due > 0 &&
+        request.resource.data.devices is map && request.resource.data.devices.size() > 0 &&
+        request.resource.data.devices.size() <= 6;
+      allow delete: if isOwner(uid) || isReminderRunner();
+    }
+
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
@@ -1506,7 +1527,8 @@ service cloud.firestore {
 
       // Main player profile document (owner & staff read; owner CRUD with 3-Axis lock; admin coin/reward update)
       match /profile/{docId} {
-        allow get: if (isOwner(userId) || isStaff()) && docId == 'main';
+        allow get: if docId == 'main' && (isOwner(userId) || isStaff() ||
+          (isReminderRunner() && exists(/databases/$(database)/documents/goalPushQueue/$(userId))));
         allow create: if isOwner(userId) &&
           docId == 'main' &&
           isDefaultProgressionAxis(request.resource.data) &&

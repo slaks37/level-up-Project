@@ -1,4 +1,6 @@
 import { getAuth } from 'firebase/auth';
+import { doc, getDoc, getFirestore, runTransaction } from 'firebase/firestore';
+import { nextDue, type Preferences } from '../../functions/src/goalPush';
 import type { Language } from '../types';
 
 const key = 'levelup:goal-push';
@@ -23,7 +25,49 @@ export function savedPush(): Settings | null {
     return null;
   }
 }
-async function call(data: unknown) {
+type Request =
+  | { action: 'key' }
+  | { action: 'off'; sub: PushSubscriptionJSON }
+  | (Settings & { action: 'save'; sub: PushSubscriptionJSON });
+type Result = { publicKey?: string; enabled?: boolean };
+type Device = Preferences & { due: number; lastDate: string; binding: string; sub: PushSubscriptionJSON };
+
+async function queue(data: Request): Promise<Result> {
+  const db = getFirestore();
+  if (data.action === 'key')
+    return { publicKey: (await getDoc(doc(db, 'pushInternal', 'public'))).data()?.publicKey };
+  const uid = getAuth().currentUser?.uid;
+  if (!uid || !data.sub.endpoint || (data.action === 'save' && data.uid !== uid)) throw new Error('account');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data.sub.endpoint));
+  const key = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  const ref = doc(db, 'goalPushQueue', uid);
+  return runTransaction(db, async (tx) => {
+    const devices: Record<string, Device> = (await tx.get(ref)).data()?.devices || {};
+    if (data.action === 'off') delete devices[key];
+    else {
+      const { time, lang, details, zone, binding, sub } = data;
+      const lastDate = devices[key]?.lastDate || '';
+      devices[key] = {
+        time,
+        lang,
+        details,
+        zone,
+        binding,
+        sub,
+        lastDate,
+        due: nextDue(Date.now(), data, lastDate),
+      };
+    }
+    const entries = Object.values(devices);
+    if (entries.length) tx.set(ref, { devices, due: Math.min(...entries.map((d) => d.due)) });
+    else tx.delete(ref);
+    return { enabled: data.action === 'save' };
+  });
+}
+
+async function call(data: Request): Promise<Result> {
+  if (!import.meta.env.VITE_GOAL_PUSH_ORIGIN && import.meta.env.VITE_GOAL_PUSH_BACKEND !== 'functions')
+    return queue(data);
   const { getFunctions, httpsCallable, httpsCallableFromURL, connectFunctionsEmulator } =
     await import('firebase/functions');
   const fn = getFunctions(undefined, 'asia-southeast2');
@@ -31,7 +75,7 @@ async function call(data: unknown) {
     connectFunctionsEmulator(fn, '127.0.0.1', 5001);
   }
   const base = import.meta.env.VITE_GOAL_PUSH_ORIGIN;
-  type Result = { publicKey?: string; enabled?: boolean };
+
   const execute = base
     ? httpsCallableFromURL<unknown, Result>(fn, new URL('/goalPushSettings', base).href, { timeout: 10000 })
     : httpsCallable<unknown, Result>(fn, 'goalPushSettings', { timeout: 10000 });
