@@ -184,6 +184,7 @@ export interface PlayerProfile {
   schemaVersion: number;
   name: string;
   gender: Gender;
+  outfit?: number;
   age: number;
   height: number;
   weight: number;

@@ -324,7 +324,7 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
     if (!cloudUser) return;
     try {
       await saveRttIntegrationConfig(cloudUser, rttConfig);
-      onNotify(id ? 'Konfigurasi integrasi Ride to Thrive disimpan.' : 'Ride to Thrive integration config saved.', 'success');
+      onNotify(id ? 'Konfigurasi integrasi Level Up Health disimpan.' : 'Level Up Health integration config saved.', 'success');
     } catch (err) {
       onNotify(err instanceof Error ? err.message : String(err), 'error');
     }
@@ -370,8 +370,8 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
           <Building2 className="size-4 text-indigo-700" />
           <h2 className="font-hud text-sm font-bold text-slate-900">
             {id
-              ? 'PENGELOLAAN PLATFORM: THRIVE AT WORK, RTT, ORGANISASI, FASILITATOR, CMS & AI OPS'
-              : 'PLATFORM OPERATIONS: THRIVE AT WORK, RTT, ORGS, FACILITATORS, CMS & AI OPS'}
+              ? 'PENGELOLAAN PLATFORM: LEVEL UP CAREER, LEVEL UP HEALTH, ORGANISASI, FASILITATOR, CMS & AI OPS'
+              : 'PLATFORM OPERATIONS: LEVEL UP CAREER, LEVEL UP HEALTH, ORGS, FACILITATORS, CMS & AI OPS'}
           </h2>
         </div>
         <button
@@ -388,7 +388,7 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
       <div className="flex flex-wrap gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
         {([
           ['stats', id ? 'Statistik & Roadmap' : 'Stats & Readiness', BarChart3],
-          ['registrations', `${id ? 'Pendaftaran & RTT' : 'Registrations & RTT'} (${registrations.length})`, ClipboardCheck],
+          ['registrations', `${id ? 'Pendaftaran & Level Up Health' : 'Registrations & Level Up Health'} (${registrations.length})`, ClipboardCheck],
           ['orgs', `${id ? 'Organisasi & Fasilitator' : 'Orgs & Facilitators'} (${organizations.length}/${facilitators.length})`, UserCog],
           ['content', `${id ? 'Artikel & Dokumentasi' : 'Articles & Docs'} (${articles.length}/${docs.length})`, BookOpen],
           ['ai_ops', id ? 'Integrasi ChatGPT / Claude' : 'ChatGPT / Claude AI Ops', Bot],
@@ -418,8 +418,8 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
                 { label: id ? 'Organisasi Aktif' : 'Active Organizations', value: stats.activeOrganizations, tone: 'bg-indigo-50 border-indigo-200 text-indigo-950' },
                 { label: id ? 'Fasilitator Aktif' : 'Active Facilitators', value: stats.activeFacilitators, tone: 'bg-emerald-50 border-emerald-200 text-emerald-950' },
                 { label: id ? 'Artikel & Dokumentasi' : 'Published Articles / Docs', value: `${stats.publishedArticles} / ${stats.publishedDocs}`, tone: 'bg-slate-50 border-slate-200 text-slate-900' },
-                { label: 'Thrive at Work Reg.', value: stats.thriveAtWorkRegistrations, tone: 'bg-amber-50 border-amber-200 text-amber-950' },
-                { label: 'Ride to Thrive Reg.', value: stats.rideToThriveRegistrations, tone: 'bg-teal-50 border-teal-200 text-teal-950' },
+                { label: 'Level Up Career Reg.', value: stats.thriveAtWorkRegistrations, tone: 'bg-amber-50 border-amber-200 text-amber-950' },
+                { label: 'Level Up Health Reg.', value: stats.rideToThriveRegistrations, tone: 'bg-teal-50 border-teal-200 text-teal-950' },
                 { label: id ? 'Pendaftaran Menunggu' : 'Pending Review', value: stats.pendingRegistrations, tone: 'bg-rose-50 border-rose-200 text-rose-950' },
                 { label: id ? 'Refleksi Mendalam 7D' : 'Deep 7D Modules', value: `${stats.deepDimensionsReady}/${stats.deepDimensionsTotal}`, tone: 'bg-emerald-50 border-emerald-200 text-emerald-950' },
               ].map((card) => (
@@ -435,7 +435,7 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
               </p>
               <ul className="list-disc pl-4 space-y-0.5">
                 <li>{id ? 'Refleksi mendalam 7 dimensi: 7/7 modul aktif (Fisik & Spiritual sebagai Core + 5 dimensi lengkap siap Jan 2027).' : 'Deep 7-dimension reflections: 7/7 active (Physical & Spiritual Core + 5 full dimensions ready for Jan 2027).'}</li>
-                <li>{id ? `Integrasi Ride to Thrive: siap sinkronisasi pendaftaran, latihan fisik, & webhook (Target: ${rttConfig.launchTargetDate}).` : `Ride to Thrive integration: ready for registration, workout sync & webhooks (Target: ${rttConfig.launchTargetDate}).`}</li>
+                <li>{id ? `Integrasi Level Up Health: siap sinkronisasi pendaftaran, latihan fisik, & webhook (Target: ${rttConfig.launchTargetDate}).` : `Level Up Health integration: ready for registration, workout sync & webhooks (Target: ${rttConfig.launchTargetDate}).`}</li>
                 <li>{id ? 'Jalur AI Admin (ChatGPT OpenAPI + Claude MCP): siap dipakai tim berdasarkan role dengan audit log & mode draft-only.' : 'Admin AI Ops (ChatGPT OpenAPI + Claude MCP): ready for role-scoped team use with audit logs & draft-only guard.'}</li>
               </ul>
             </div>
@@ -446,7 +446,7 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
           <div className="grid gap-4 lg:grid-cols-12">
             <div className="space-y-3 lg:col-span-7">
               <h3 className="text-xs font-bold text-slate-900">
-                {id ? 'Daftar Pendaftaran Thrive at Work & Ride to Thrive' : 'Thrive at Work & Ride to Thrive Registrations'}
+                {id ? 'Daftar Pendaftaran Level Up Career & Level Up Health' : 'Level Up Career & Level Up Health Registrations'}
               </h3>
               {registrations.length === 0 ? (
                 <p className="rounded border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
@@ -458,7 +458,7 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="rounded bg-indigo-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-900 mr-1.5">
-                          {reg.program === 'ride_to_thrive' ? 'RTT' : 'THRIVE AT WORK'}
+                          {reg.program === 'ride_to_thrive' ? 'Level Up Health' : 'LEVEL UP CAREER'}
                         </span>
                         <strong className="text-slate-900">{reg.applicantName}</strong> ({reg.applicantEmail})
                       </div>
@@ -505,11 +505,11 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
               <div className="flex items-center gap-2">
                 <Bike className="size-4 text-emerald-700" />
                 <h3 className="text-xs font-bold text-emerald-950">
-                  {id ? 'Konfigurasi Integrasi Ride to Thrive (RTT)' : 'Ride to Thrive (RTT) Integration Config'}
+                  {id ? 'Konfigurasi Integrasi Level Up Health' : 'Level Up Health Integration Config'}
                 </h3>
               </div>
               <label className="block space-y-1 text-xs font-semibold">
-                {id ? 'Target tanggal peluncuran RTT' : 'RTT launch target date'}
+                {id ? 'Target tanggal peluncuran Level Up Health' : 'Level Up Health launch target date'}
                 <input
                   type="date"
                   value={rttConfig.launchTargetDate}
@@ -528,7 +528,7 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
                 />
               </label>
               <label className="block space-y-1 text-xs font-semibold">
-                {id ? 'Pengumuman status RTT untuk peserta' : 'Participant RTT announcement'}
+                {id ? 'Pengumuman status Level Up Health untuk peserta' : 'Participant Level Up Health announcement'}
                 <textarea
                   rows={3}
                   value={rttConfig.announcement}
@@ -542,7 +542,7 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
                   checked={rttConfig.syncWorkoutsToRtt}
                   onChange={(e) => setRttConfig((prev) => ({ ...prev, syncWorkoutsToRtt: e.target.checked }))}
                 />
-                {id ? 'Sinkronkan latihan fisik Gym ke progres RTT' : 'Sync Gym workouts to RTT progress'}
+                {id ? 'Sinkronkan latihan fisik Gym ke progres Level Up Health' : 'Sync Gym workouts to Level Up Health progress'}
               </label>
               <label className="flex items-center gap-2 text-xs">
                 <input
@@ -550,7 +550,7 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
                   checked={rttConfig.syncCommitmentsToRtt}
                   onChange={(e) => setRttConfig((prev) => ({ ...prev, syncCommitmentsToRtt: e.target.checked }))}
                 />
-                {id ? 'Sinkronkan komitmen fisik & smartwatch ke RTT' : 'Sync physical commitments & smartwatch to RTT'}
+                {id ? 'Sinkronkan komitmen fisik & smartwatch ke Level Up Health' : 'Sync physical commitments & smartwatch to Level Up Health'}
               </label>
               <p className="font-mono text-[10px] text-emerald-900 break-all">
                 Webhook: POST /v1/admin-ai/rtt/webhook
@@ -562,7 +562,7 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
                   className="flex items-center gap-1.5 rounded bg-emerald-800 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-900"
                 >
                   <Save className="size-3.5" />
-                  {id ? 'Simpan Konfigurasi RTT' : 'Save RTT Config'}
+                  {id ? 'Simpan Konfigurasi Level Up Health' : 'Save Level Up Health Config'}
                 </button>
               )}
             </div>
@@ -580,8 +580,8 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
                   <div className="grid grid-cols-3 gap-2">
                     <input value={orgSector} onChange={(e) => setOrgSector(e.target.value)} placeholder={id ? 'Sektor' : 'Sector'} className="rounded border border-slate-300 bg-white px-2 py-1.5" />
                     <select value={orgProgram} onChange={(e) => setOrgProgram(e.target.value as ProgramSlug)} className="rounded border border-slate-300 bg-white px-2 py-1.5">
-                      <option value="thrive_at_work">Thrive at Work</option>
-                      <option value="ride_to_thrive">Ride to Thrive</option>
+                      <option value="thrive_at_work">Level Up Career</option>
+                      <option value="ride_to_thrive">Level Up Health</option>
                     </select>
                     <input type="number" min="1" value={orgQuota} onChange={(e) => setOrgQuota(e.target.value)} placeholder="Kuota" className="rounded border border-slate-300 bg-white px-2 py-1.5" />
                   </div>
@@ -596,7 +596,7 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
                   <div key={org.id} className="rounded border border-slate-200 p-2.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <strong>{org.name}</strong>
-                      <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] text-indigo-800">{org.program}</span>
+                      <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] text-indigo-800">{org.program === 'ride_to_thrive' ? 'Level Up Health' : org.program === 'thrive_at_work' ? 'Level Up Career' : org.program}</span>
                     </div>
                     <p className="text-[11px] text-slate-600">{org.sector} · Kuota {org.seatQuota} kursi · {org.contactEmail || '-'}</p>
                   </div>
@@ -669,8 +669,8 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
                       <option value="marriage">Suami Istri</option>
                       <option value="physical">Fisik</option>
                       <option value="spiritual">Spiritual</option>
-                      <option value="thrive_at_work">Thrive at Work</option>
-                      <option value="ride_to_thrive">Ride to Thrive</option>
+                      <option value="thrive_at_work">Level Up Career</option>
+                      <option value="ride_to_thrive">Level Up Health</option>
                     </select>
                     <select value={artDimension} onChange={(e) => setArtDimension(e.target.value as DevelopmentDimension)} className="rounded border border-slate-300 bg-white px-2 py-1.5">
                       {DEVELOPMENT_DIMENSIONS.map((d) => <option key={d.id} value={d.id}>{d.id}</option>)}
@@ -727,8 +727,8 @@ export const AdminPlatformPanels: React.FC<AdminPlatformPanelsProps> = ({
                   <input required value={docTitle} onChange={(e) => setDocTitle(e.target.value)} placeholder={id ? 'Judul dokumentasi' : 'Documentation title'} className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5" />
                   <div className="grid grid-cols-2 gap-2">
                     <select value={docCategory} onChange={(e) => setDocCategory(e.target.value as PlatformDocumentationItem['category'])} className="rounded border border-slate-300 bg-white px-2 py-1.5">
-                      <option value="thrive_at_work">Thrive at Work</option>
-                      <option value="ride_to_thrive">Ride to Thrive</option>
+                      <option value="thrive_at_work">Level Up Career</option>
+                      <option value="ride_to_thrive">Level Up Health</option>
                       <option value="facilitator_guide">Facilitator Guide</option>
                       <option value="ai_ops">AI Ops</option>
                       <option value="wearable">Smartwatch</option>

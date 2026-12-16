@@ -188,8 +188,8 @@ export const HOLISTIC_SEVEN_DIMENSIONS: readonly HolisticDimensionSpec[] = [
   {
     id: 'vocational',
     mappedDimension: 'CAREER',
-    labelId: '5. Karier & Karya (Thrive at Work)',
-    labelEn: '5. Career & Work (Thrive at Work)',
+    labelId: '5. Karier & Karya (Level Up Career)',
+    labelEn: '5. Career & Work (Level Up Career)',
     taglineId: 'Kontribusi kerja, integritas profesional, dan batas kerja sehat.',
     taglineEn: 'Work contribution, professional integrity, and healthy boundaries.',
     introPromptId: 'Apakah pekerjaanmu saat ini memberi ruang bertumbuh sekaligus tetap menjaga ritme hidup yang sehat?',
@@ -198,7 +198,7 @@ export const HOLISTIC_SEVEN_DIMENSIONS: readonly HolisticDimensionSpec[] = [
     deepTargetNoteId: 'Edisi Lengkap 7D (Siap Jan 2027)',
     deepTargetNoteEn: 'Full 7D Edition (Ready for Jan 2027)',
     deepOverviewId:
-      'Bertumbuh di tempat kerja (Thrive at Work) berarti bekerja dengan keunggulan, kejelasan prioritas, dan keberanian menetapkan batas sehat.',
+      'Bertumbuh di tempat kerja (Level Up Career) berarti bekerja dengan keunggulan, kejelasan prioritas, dan keberanian menetapkan batas sehat.',
     deepOverviewEn:
       'Thriving at work means pursuing excellence with clear priorities and the courage to keep sustainable boundaries.',
     deepPromptsId: [

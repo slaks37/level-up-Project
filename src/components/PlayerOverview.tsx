@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {currentInterview} from '../engine/dreamCoach';
 import {
   ArrowRight,
@@ -14,7 +15,7 @@ import type { Language, PlayerProfile, Quest } from '../types';
 import { avatarLevels, avatarProgress } from '../engine/avatarProgress';
 import { getActiveStage, getEffectiveStreak } from '../engine/science';
 import { getCurrentDreamSteps,getNextRoadmapAction } from '../engine/coaching';
-import { LifeStage } from './homepage/LifeStage';
+import { LifeStage, milestoneImage } from './homepage/LifeStage';
 import './player.css';
 
 const looks = [
@@ -25,7 +26,16 @@ const looks = [
   ['Keluarga', 'Family'],
 ];
 
+const outfits = [
+  {name: ['Sesuai level', 'By level'], cost: 0, tint: undefined},
+  {name: ['Koral', 'Coral'], cost: 50, tint: 0xe25b4b},
+  {name: ['Ungu', 'Violet'], cost: 150, tint: 0x7954ca},
+  {name: ['Biru laut', 'Ocean'], cost: 300, tint: 0x1374cd},
+];
+
 interface Props {
+  owner: string;
+  onOutfit: (choice: number) => void;
   player: PlayerProfile;
   lang: Language;
   dateKey: string;
@@ -36,9 +46,16 @@ interface Props {
   checkIn: () => void;
   complete: (q: Quest) => void;
 }
-export function PlayerOverview({ player, lang, dateKey, coin, tasks, dream, add, checkIn, complete }: Props) {
+export function PlayerOverview({ owner, onOutfit, player, lang, dateKey, coin, tasks, dream, add, checkIn, complete }: Props) {
   const id = lang === 'id';
   const { stage, next, fraction } = avatarProgress(player);
+  const female = player.gender === 'female';
+  const storageKey = 'levelup:outfit:' + owner;
+  const [legacyChoice, setChoice] = useState(() => {
+    try { return Number(localStorage.getItem(storageKey)); } catch { return 0; }
+  });
+  const choice = player.outfit ?? legacyChoice;
+  const selected = outfits[choice]?.cost <= player.gold ? choice : 0;
   const current = getActiveStage(player);
   const streak = getEffectiveStreak(player.streak, player.lastActiveStreakDate, dateKey);
   const list = player.quests;
@@ -89,7 +106,7 @@ export function PlayerOverview({ player, lang, dateKey, coin, tasks, dream, add,
           </button>
         </div>
         <figure data-avatar-stage={stage}>
-          <LifeStage stage={stage} />
+          <LifeStage key={player.gender} stage={stage} female={female} tint={outfits[selected].tint} />
           <figcaption aria-live="polite">
             <Sparkles size={15} />
             {looks[stage][id ? 0 : 1]}
@@ -97,6 +114,7 @@ export function PlayerOverview({ player, lang, dateKey, coin, tasks, dream, add,
         </figure>
         <details className="avatar-unlocks">
           <summary>
+            {id ? 'Ubah pakaian · ' : 'Change outfit · '}
             {next
               ? (id ? 'Karakter berikutnya' : 'Next look') +
                 ' · ' +
@@ -112,10 +130,29 @@ export function PlayerOverview({ player, lang, dateKey, coin, tasks, dream, add,
               ? 'Tampilan mengikuti level akun. Mobil dan keluarga adalah ilustrasi perjalanan karakter.'
               : 'Looks follow your account level. The car and family are illustrations of the character’s story.'}
           </p>
+          <fieldset className="mb-4">
+            <legend className="text-sm font-bold">{id ? 'Warna pakaian' : 'Outfit color'}</legend>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {outfits.map(({name, cost, tint}, index) => (
+                <button type="button" key={index} aria-pressed={selected === index}
+                  disabled={cost > player.gold}
+                  className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 aria-pressed:border-teal-700 aria-pressed:ring-1 aria-pressed:ring-teal-700 disabled:opacity-60"
+                  onClick={() => {
+                    setChoice(index);
+                    onOutfit(index);
+                    try { localStorage.setItem(storageKey, String(index)); } catch { /* Session only */ }
+                  }}>
+                  {tint && <span className="size-4 rounded-full" style={{backgroundColor: '#' + tint.toString(16)}} />}
+                  {name[id ? 0 : 1]}{cost > player.gold && ' · ' + cost + ' ' + coin}
+                </button>
+              ))}
+            </div>
+            <small className="block mt-2">{id ? 'Pilihan mengikuti saldo tanpa memotong koin.' : 'Options follow your balance. No coins spent.'}</small>
+          </fieldset>
           <ol>
             {avatarLevels.map((level, i) => (
               <li key={level} aria-current={stage === i ? 'step' : undefined}>
-                <img loading="lazy" src={`/milestone-${i}.webp`} alt="" />
+                <img loading="lazy" src={milestoneImage(i, female)} alt="" />
                 <b>Lv. {level}</b>
                 {looks[i][id ? 0 : 1]}
               </li>

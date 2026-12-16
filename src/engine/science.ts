@@ -638,6 +638,7 @@ export function normalizePlayerProfile(raw: Partial<PlayerProfile>, lang: Langua
   return {
     schemaVersion: hasV4Fields ? 4 : PLAYER_SCHEMA_VERSION,
     name: raw.name || 'Hunter',
+    ...(typeof raw.outfit === 'number' ? { outfit: raw.outfit } : {}),
     gender,
     age,
     height,

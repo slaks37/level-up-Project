@@ -32,14 +32,14 @@ export interface CommunityCircle {
 export const STARTER_COMMUNITY_CIRCLES: readonly CommunityCircle[] = [
   {
     id: 'circle-thrive-at-work',
-    name: 'Thrive at Work Circle',
+    name: 'Level Up Career Circle',
     description: 'Komunitas praktisi kerja sehat untuk menjaga ritme fokus, batas jam kerja, dan pencegahan burnout bersama.',
     dimension: 'CAREER',
     programTag: 'thrive_at_work',
     scheduleLabel: 'Senin–Jumat · Check-in 08:30 & 17:30',
     sharedGoal: 'Tutup jam kerja tepat waktu dan selesaikan 3 prioritas utama tanpa burnout.',
-    inviteCode: 'THRIVE-2027',
-    facilitatorName: 'Fasilitator Thrive at Work',
+    inviteCode: 'CAREER-2027',
+    facilitatorName: 'Fasilitator Level Up Career',
     memberIds: ['seed-facilitator-1'],
     memberCount: 24,
     checkIns: [
@@ -60,14 +60,14 @@ export const STARTER_COMMUNITY_CIRCLES: readonly CommunityCircle[] = [
   },
   {
     id: 'circle-ride-to-thrive',
-    name: 'Ride to Thrive Preparation',
-    description: 'Grup komitmen latihan fisik, bersepeda, hidrasi, dan pemulihan bersama menuju peluncuran Ride to Thrive.',
+    name: 'Level Up Health',
+    description: 'Grup komitmen bergerak aktif, menjaga pola tidur, dan membangun kebiasaan sehat bersama.',
     dimension: 'HEALTH',
     programTag: 'ride_to_thrive',
     scheduleLabel: '3x Seminggu · Latihan & Check-in Fisik',
     sharedGoal: 'Akumulasi 120 menit latihan aerobik/kekuatan mingguan + tidur minimal 7 jam.',
-    inviteCode: 'RTT-RIDE27',
-    facilitatorName: 'Koordinator Ride to Thrive',
+    inviteCode: 'HEALTH-2027',
+    facilitatorName: 'Koordinator Level Up Health',
     memberIds: ['seed-rtt-1'],
     memberCount: 31,
     checkIns: [
@@ -75,9 +75,9 @@ export const STARTER_COMMUNITY_CIRCLES: readonly CommunityCircle[] = [
         id: 'ci-seed-2',
         circleId: 'circle-ride-to-thrive',
         authorUid: 'seed-rtt-1',
-        authorName: 'Komunitas RTT',
+        authorName: 'Komunitas Level Up Health',
         dateKey: '2026-12-14',
-        commitmentText: 'Selesai 35 menit bersepeda pagi + peregangan pemulihan 10 menit.',
+        commitmentText: 'Selesai 35 menit jalan pagi + peregangan pemulihan 10 menit.',
         completed: true,
         cheers: 9,
         createdAt: 1765710000000,
@@ -141,6 +141,14 @@ export function mergeCommunityCircles(localCircles: CommunityCircle[], cloudCirc
       checkIns: cloud.checkIns.length > 0 ? cloud.checkIns : existing?.checkIns || [],
       source: 'cloud',
     });
+  }
+  // Update built-in groups without overwriting members or their check-ins.
+  for (const starter of STARTER_COMMUNITY_CIRCLES) {
+    const existing = map.get(starter.id);
+    if (existing && ['THRIVE-2027', 'RTT-RIDE27'].includes(existing.inviteCode)) {
+      map.set(starter.id, { ...existing, name: starter.name, description: starter.description,
+        inviteCode: starter.inviteCode, facilitatorName: starter.facilitatorName });
+    }
   }
   return [...map.values()].sort((a, b) => b.createdAt - a.createdAt);
 }

@@ -287,6 +287,30 @@ try {
   const shot=async(name)=>{await page.waitForTimeout(850);await page.screenshot({path:'/tmp/p-'+name+'.png',fullPage:true});await assertFits(page)}
   await page.waitForSelector('[data-avatar-stage="0"] canvas[style*="opacity: 1"]')
   await page.waitForTimeout(3100)
+  if (process.env.LEVEL_UP_HEALTH_UAT === '1') {
+    await rules.withSecurityRulesDisabled(async ctx=>ctx.firestore().doc(profilePath).update({gender:'female',gold:50}))
+    await page.reload({waitUntil:'domcontentloaded'})
+    await page.setViewportSize({width:390,height:844})
+    await page.locator('.avatar-unlocks summary').click()
+    await page.waitForSelector('img[src="/milestone-female-0.webp"]')
+    await button(page,'Koral').click()
+    await until(async()=> (await document(profilePath)).outfit===1,'outfit missing')
+    await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('levelup:outfit:')).forEach(k=>localStorage.removeItem(k)))
+    await page.reload({waitUntil:'domcontentloaded'})
+    await page.locator('.avatar-unlocks summary').click()
+    await page.waitForSelector('button[aria-pressed=true]:has-text("Koral")')
+    await shot('outfit')
+    console.log('PASS OUTFIT')
+    await navigation(page,'Lainnya').click()
+    await button(page,'Bacaan & Musik').click()
+    await button(page,'Program & Panduan Level Up').click()
+    await button(page,'Level Up Health').click()
+    await page.getByLabel('Kebiasaan sehat yang ingin kamu bangun').fill('Jalan pagi')
+    await shot('health')
+    await button(page,'Kirim Pendaftaran Program').click()
+    await page.getByText(/Pendaftaranmu sudah tercatat/).waitFor({timeout:6000})
+    console.log('PASS HEALTH')
+  } else {
   await shot('start')
   await rules.withSecurityRulesDisabled(async ctx=>ctx.firestore().doc(profilePath).update({level:1,exp:99,maxExp:100}))
   await page.reload({waitUntil:'domcontentloaded'})
@@ -417,6 +441,7 @@ try {
   console.log('PASS WEEKLY')
   assert.deepEqual(jsErrors,[])
   console.log('PASS AVATAR')
+  }
 } catch (error) {
   if (lastPage && !lastPage.isClosed()) {
     await lastPage.screenshot({ path: join(output, 'uat-debug.png'), fullPage: true }).catch(() => {});

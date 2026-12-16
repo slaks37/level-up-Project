@@ -80,7 +80,8 @@ export const CommunityWorkspace: React.FC<CommunityWorkspaceProps> = ({
 
   const handleJoinByCode = (e: React.FormEvent) => {
     e.preventDefault();
-    const code = inviteInput.trim().toUpperCase();
+    const input = inviteInput.trim().toUpperCase();
+    const code = input === 'THRIVE-2027' ? 'CAREER-2027' : input === 'RTT-RIDE27' ? 'HEALTH-2027' : input;
     if (!code) return;
     const found = circles.find((c) => c.inviteCode.toUpperCase() === code);
     if (!found) {
@@ -193,7 +194,7 @@ export const CommunityWorkspace: React.FC<CommunityWorkspaceProps> = ({
           <input
             value={inviteInput}
             onChange={(e) => setInviteInput(e.target.value)}
-            placeholder={id ? 'Punya kode undangan? Misal THRIVE-2027 atau RTT-RIDE27' : 'Have an invite code? e.g. THRIVE-2027'}
+            placeholder={id ? 'Punya kode undangan? Misal HEALTH-2027' : 'Have an invite code? e.g. HEALTH-2027'}
             className="min-w-0 flex-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
           />
           <button type="submit" className="rounded border border-sky-400 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-900 hover:bg-sky-100">
@@ -242,8 +243,8 @@ export const CommunityWorkspace: React.FC<CommunityWorkspaceProps> = ({
                 className="rounded border border-slate-300 bg-white px-3 py-2 text-xs"
               >
                 <option value="general">{id ? 'Komunitas Umum' : 'General Community'}</option>
-                <option value="thrive_at_work">Thrive at Work</option>
-                <option value="ride_to_thrive">Ride to Thrive (RTT)</option>
+                <option value="thrive_at_work">Level Up Career</option>
+                <option value="ride_to_thrive">Level Up Health</option>
                 <option value="reflection_7d">{id ? 'Refleksi 7 Dimensi' : '7D Reflection'}</option>
               </select>
             </div>

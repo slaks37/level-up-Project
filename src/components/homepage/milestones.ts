@@ -2,7 +2,7 @@ import { roadster } from './roadster';
 import * as T from 'three';
 import { createStage } from './world';
 
-export function milestones(canvas: HTMLCanvasElement) {
+export function milestones(canvas: HTMLCanvasElement, female = false) {
   const stageKit = createStage(canvas);
   const {
     scene,
@@ -22,7 +22,7 @@ export function milestones(canvas: HTMLCanvasElement) {
 
     dispose,
   } = stageKit;
-  const hero = person(group(scene), 0x197e89, 0xcc8054);
+  const hero = person(group(scene), 0x197e89, 0xcc8054, female);
   const { body, head, torso, limbs } = hero;
   const bag = group(limbs[0].fore, 0, -0.49, 0);
   box(bag, 0x8d492b, 0, -0.363, 0, 0.265, 0.546, 0.74, 0.06);
@@ -50,7 +50,7 @@ export function milestones(canvas: HTMLCanvasElement) {
   const { car, wheels, glass, driverAngle } = roadster(stageKit, scene);
   let previous = -1,
     change = 0;
-  function draw(stage: number, t: number) {
+  function draw(stage: number, t: number, tint?: number) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
@@ -78,7 +78,7 @@ export function milestones(canvas: HTMLCanvasElement) {
     child.body.visible = family;
     car.visible = driving;
     base.visible = !driving;
-    hero.fabric.color.set([0x197e89, 0x3970ae, 0x264f81, 0x1a776d, 0xb45737][stage]);
+    hero.fabric.color.set(tint ?? [0x197e89, 0x3970ae, 0x264f81, 0x1a776d, 0xb45737][stage]);
     hero.detail.visible = stage === 0;
     hero.polo.visible = formal;
     head.scale.setScalar(stage >= 2 ? 0.748 : 0.803);

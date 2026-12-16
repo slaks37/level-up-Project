@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 
-export function LifeStage({ stage }: { stage: number }) {
+export function milestoneImage(stage: number, female: boolean) {
+  return `/milestone-${female ? 'female-' : ''}${stage}.webp`;
+}
+
+export function LifeStage({ stage, female = false, tint }: { stage: number; female?: boolean; tint?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const current = useRef(stage);
+  const current = useRef({stage, tint});
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    current.current = stage;
-  }, [stage]);
+    current.current = {stage, tint};
+  }, [stage, tint]);
   useEffect(() => {
     const surface = canvas.current!;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,10 +18,13 @@ export function LifeStage({ stage }: { stage: number }) {
     let frame = 0,
       last = -100,
       disposed = false;
+    let drawn: typeof current.current | undefined;
     function tick(timestamp: number) {
       if (!stageView || disposed) return;
-      if (timestamp - last > 33) {
-        stageView.draw(current.current, timestamp / 1000);
+      if (timestamp - last > 33 && (!motion.matches || drawn !== current.current)) {
+        if (motion.matches) stageView.draw(current.current.stage, 0, current.current.tint);
+        drawn = current.current;
+        stageView.draw(current.current.stage, motion.matches ? 1 : timestamp / 1000, current.current.tint);
         last = timestamp;
         setReady(true);
       }
@@ -25,19 +32,20 @@ export function LifeStage({ stage }: { stage: number }) {
     }
     function stop() {
       cancelAnimationFrame(frame);
+      drawn = undefined;
       setReady(false);
     }
     const observer = new IntersectionObserver(([entry]) => {
       cancelAnimationFrame(frame);
-      if (!entry.isIntersecting || motion.matches) return;
+      if (!entry.isIntersecting) return;
       if (stageView) {
         frame = requestAnimationFrame(tick);
         return;
       }
       import('./milestones')
         .then(({ milestones }) => {
-          if (disposed || stageView || motion.matches) return;
-          stageView = milestones(surface);
+          if (disposed || stageView) return;
+          stageView = milestones(surface, female);
           frame = requestAnimationFrame(tick);
         })
         .catch(stop);
@@ -58,10 +66,10 @@ export function LifeStage({ stage }: { stage: number }) {
       surface.removeEventListener('webglcontextlost', stop);
       stageView?.dispose();
     };
-  }, []);
+  }, [female]);
   return (
     <div className="life-scene">
-      {!ready && <img src={`/milestone-${stage}.webp`} alt="" />}
+      {!ready && <img src={milestoneImage(stage, female)} alt="" />}
       <canvas ref={canvas} aria-hidden style={{ opacity: ready ? 1 : 0 }} />
     </div>
   );

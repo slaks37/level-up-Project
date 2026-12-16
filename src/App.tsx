@@ -1932,8 +1932,9 @@ export default function App() {
               <button type="button" aria-pressed={mobileTab === 'tasks'} onClick={() => navigateApp('tasks')} className="rounded border border-slate-300 bg-white px-4 py-2 text-sm">{lang === 'id' ? 'Tugas' : 'Tasks'}</button>
             </div>}
             {mobileTab === 'status' && <PlayerOverview
-              key={journal.key} player={displayPlayer ?? player} lang={lang} dateKey={dateKey}
-              coin={coinConfig.coinSymbol || 'KOIN'} checkIn={openCheckIn}
+              key={avatarOwner + ":" + journal.key} player={displayPlayer ?? player} lang={lang} dateKey={dateKey}
+              onOutfit={outfit => commitPlayerChange({ ...player, outfit })}
+              owner={avatarOwner} coin={coinConfig.coinSymbol || 'KOIN'} checkIn={openCheckIn}
               tasks={() => navigateApp('tasks')} dream={() => navigateApp('dream')}
               add={() => setModal({type:'addQuest'})}
               complete={quest=>setModal({type:'completeQuest',quest})}
@@ -1988,7 +1989,7 @@ export default function App() {
                     {lang === 'id' ? 'Refleksi 7D & Tematik' : '7D & Thematic Reflections'}
                   </button>
                   <button type="button" onClick={() => openWellbeingWorkspace('library')} className="rounded border border-sky-200 bg-sky-50 px-2.5 py-1 font-bold text-sky-900 hover:bg-sky-100">
-                    {lang === 'id' ? 'Bacaan, Musik & RTT' : 'Readings, Music & RTT'}
+                    {lang === 'id' ? 'Bacaan, Musik & Program' : 'Readings, Music & Programs'}
                   </button>
                   <button type="button" onClick={() => openWellbeingWorkspace('community')} className="rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-900 hover:bg-emerald-100">
                     {lang === 'id' ? 'Komunitas' : 'Community'}

@@ -89,7 +89,7 @@ export const DEFAULT_RTT_CONFIG: RttIntegrationConfig = {
   syncWorkoutsToRtt: true,
   syncCommitmentsToRtt: true,
   challengeGoalKm: 100,
-  announcement: 'Integrasi Ride to Thrive aktif dalam mode persiapan peluncuran. Sesi latihan Gym & komitmen fisik sudah siap disinkronkan.',
+  announcement: 'Integrasi Level Up Health aktif dalam mode persiapan peluncuran. Sesi latihan Gym & komitmen fisik sudah siap disinkronkan.',
   updatedAt: 1765700000000,
 };
 
@@ -97,12 +97,12 @@ export const STARTER_PLATFORM_DOCS: readonly PlatformDocumentationItem[] = [
   {
     id: 'doc-thrive-at-work',
     slug: 'panduan-thrive-at-work',
-    title: 'Panduan Program Thrive at Work untuk Organisasi',
+    title: 'Panduan Program Level Up Career untuk Organisasi',
     category: 'thrive_at_work',
     audience: 'public',
     summary: 'Alur pendaftaran organisasi, penugasan fasilitator, dan ritme refleksi 7 dimensi mingguan.',
     content:
-      '1. Daftarkan organisasi lewat formulir Thrive at Work.\n2. Admin menetapkan kuota kursi dan fasilitator pendamping.\n3. Peserta mengikuti refleksi pengenalan 7 dimensi, jurnal harian, serta circle komitmen mingguan.\n4. Statistik agregat (tanpa membuka isi jurnal pribadi) membantu organisasi memantau risiko burnout.',
+      '1. Daftarkan organisasi lewat formulir Level Up Career.\n2. Admin menetapkan kuota kursi dan fasilitator pendamping.\n3. Peserta mengikuti refleksi pengenalan 7 dimensi, jurnal harian, serta circle komitmen mingguan.\n4. Statistik agregat (tanpa membuka isi jurnal pribadi) membantu organisasi memantau risiko burnout.',
     status: 'published',
     updatedBy: 'system',
     updatedAt: 1765700000000,
@@ -110,12 +110,12 @@ export const STARTER_PLATFORM_DOCS: readonly PlatformDocumentationItem[] = [
   {
     id: 'doc-rtt-guide',
     slug: 'integrasi-ride-to-thrive',
-    title: 'Panduan Integrasi Ride to Thrive (RTT)',
+    title: 'Panduan Integrasi Level Up Health',
     category: 'ride_to_thrive',
     audience: 'public',
-    summary: 'Cara menghubungkan pendaftaran RTT, latihan fisik Gym, dan komunitas persiapan.',
+    summary: 'Cara menghubungkan pendaftaran Level Up Health, latihan fisik Gym, dan komunitas persiapan.',
     content:
-      'Peserta Ride to Thrive dapat mendaftar langsung di tab Bacaan & Program, bergabung ke circle Ride to Thrive Preparation, serta menyinkronkan komitmen olahraga & pengingat smartwatch Amazfit.',
+      'Peserta Level Up Health dapat mendaftar langsung di tab Bacaan & Program, bergabung ke circle Level Up Health, serta menyinkronkan komitmen olahraga & pengingat smartwatch Amazfit.',
     status: 'published',
     updatedBy: 'system',
     updatedAt: 1765700000000,

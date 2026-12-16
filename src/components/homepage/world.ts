@@ -74,7 +74,7 @@ export function createStage(canvas: HTMLCanvasElement) {
     return mesh(p, c, new T.CylinderGeometry(a, b, h, 16), x, y, z);
   }
   // Articulated figures. Each limb pivots at its proximal joint.
-  function person(parent: T.Group, color: number, skin: number) {
+  function person(parent: T.Group, color: number, skin: number, female = false) {
     const body = group(parent),
       torso = group(body),
       head = group(torso, 0, 1.13, 0);
@@ -124,6 +124,17 @@ export function createStage(canvas: HTMLCanvasElement) {
     );
     mesh(head, skin, face, 0, 0, 0).scale.z = 0.93;
     round(head, black, 0, 0.66, -0.092, 1, 1.01, 0.96);
+    if (female) {
+      // Layered shoulder-length hair follows the head in every pose.
+      round(head, black, 0, 0.30, -0.30, 1.14, 1.58, 0.71);
+      for (const side of [-1, 1]) {
+        round(head, black, side * 0.465, 0.29, -0.035, 0.259, 1.22, 0.52).rotation.z = side * 0.10;
+        round(head, 0x282336, side * 0.448, 0.37, 0.186, 0.145, 0.91, 0.21).rotation.z = side * 0.12;
+        round(head, 0xffcf75, side * 0.411, 0.232, 0.187, 0.076, 0.091, 0.075);
+      }
+      for (const y of [0.68, 0.79])
+        box(head, 0xffbd65, 0.43, y, 0.308, 0.186, 0.041, 0.048, 0.017).rotation.z = -0.31;
+    }
     for (const s of [-1, 1]) {
       round(head, skin, s * 0.42, 0.36, -0.01, 0.156, 0.234, 0.144);
       const eye = group(head, s * 0.177, 0.38, 0.357);
@@ -143,7 +154,7 @@ export function createStage(canvas: HTMLCanvasElement) {
     // Vary the length and sweep of individual tapered locks.
     for (let i = 0; i < 15; i++) {
       const x = (i - 7) * 0.064;
-      const tip = 0.66 + 0.119 * Math.cos(i * 1.47) - 0.13 * Math.abs(x);
+      const tip = female ? 0.89 - 0.59 * Math.abs(x + 0.1) : 0.66 + 0.119 * Math.cos(i * 1.47) - 0.13 * Math.abs(x);
       const curve = new T.QuadraticBezierCurve3(
         new T.Vector3(x * 0.47, 1.05, 0.05),
         new T.Vector3(x * 1.29 + 0.12, 0.98, 0.58 - x * x),

@@ -790,6 +790,7 @@ function sanitizeProfileForFirestore(uid: string, player: PlayerProfile) {
     schemaVersion: hasV4Fields ? 4 : PLAYER_SCHEMA_VERSION,
     updatedAt: serverTimestamp(),
     name: (player.name || 'Hunter').slice(0, 100),
+    ...(typeof player.outfit === 'number' && Number.isInteger(player.outfit) && player.outfit >= 0 && player.outfit <= 3 ? { outfit: player.outfit } : {}),
     gender: player.gender === 'female' ? 'female' : 'male',
     age: Math.max(10, Math.min(120, Number(player.age) || 24)),
     height: Math.max(100, Math.min(250, Number(player.height) || 170)),

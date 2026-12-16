@@ -44,6 +44,12 @@ interface WellbeingLibraryWorkspaceProps {
 
 type LibraryTab = 'readings' | 'music' | 'programs';
 
+// Normalize legacy CMS copy while retaining registration identifiers.
+function programCopy(text: string) {
+  return text.replace(/Thrive at Work/gi, 'Level Up Career')
+    .replace(/Level Up Cycling|Ride to Thrive(?: \(RTT\))?|\bRTT\b/gi, 'Level Up Health');
+}
+
 export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps> = ({
   player,
   uid,
@@ -66,14 +72,14 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
   const [timerMinutes, setTimerMinutes] = useState(15);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
 
-  // Program registration form (Thrive at Work & Ride to Thrive)
+  // Program registration form (Level Up)
   const [program, setProgram] = useState<ProgramSlug>('thrive_at_work');
   const [applicantName, setApplicantName] = useState(player.name || '');
   const [applicantEmail, setApplicantEmail] = useState(userEmail || '');
   const [orgName, setOrgName] = useState('');
   const [roleTitle, setRoleTitle] = useState(player.profession || '');
   const [teamSize, setTeamSize] = useState('10');
-  const [rttTargetKm, setRttTargetKm] = useState('100');
+  const [healthGoal, setHealthGoal] = useState('');
   const [notes, setNotes] = useState('');
   const [submittingReg, setSubmittingReg] = useState(false);
   const [submittedOk, setSubmittedOk] = useState(false);
@@ -139,11 +145,10 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
           applicantUid: uid,
           applicantName: applicantName.trim(),
           applicantEmail: applicantEmail.trim(),
-          organizationName: orgName.trim() || (program === 'ride_to_thrive' ? 'Komunitas Ride to Thrive' : 'Individu'),
+          organizationName: orgName.trim() || (id ? 'Individu' : 'Individual'),
           roleTitle: roleTitle.trim() || player.profession,
-          teamSize: program === 'thrive_at_work' ? Math.max(1, Number(teamSize) || 1) : undefined,
-          rttTargetKm: program === 'ride_to_thrive' ? Math.max(5, Number(rttTargetKm) || 100) : undefined,
-          notes: notes.trim(),
+          ...(program === 'thrive_at_work' ? { teamSize: Math.max(1, Number(teamSize) || 1) } : {}),
+          notes: [program === 'ride_to_thrive' && healthGoal.trim(), notes.trim()].filter(Boolean).join('\n'),
           status: 'pending',
           createdAt: Date.now(),
           updatedAt: Date.now(),
@@ -152,6 +157,7 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
       );
       setSubmittedOk(true);
       setNotes('');
+      setHealthGoal('');
       onNotify(
         id ? 'Pendaftaran program berhasil dikirim ke tim admin!' : 'Program registration submitted to the admin team!',
         'success'
@@ -186,7 +192,7 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
           {([
             ['readings', id ? 'Bacaan & Artikel' : 'Readings & Articles', BookOpen],
             ['music', id ? 'Musik & Audio Pendamping' : 'Companion Music & Audio', Headphones],
-            ['programs', id ? 'Thrive at Work, RTT & Panduan' : 'Thrive at Work, RTT & Docs', Briefcase],
+            ['programs', id ? 'Program & Panduan Level Up' : 'Level Up Programs & Guides', Briefcase],
           ] as const).map(([key, label, Icon]) => (
             <button
               key={key}
@@ -214,8 +220,8 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
                   ['burnout', 'Burnout'],
                   ['anger', id ? 'Amarah' : 'Anger'],
                   ['marriage', id ? 'Suami Istri' : 'Marriage'],
-                  ['ride_to_thrive', 'Ride to Thrive'],
-                  ['thrive_at_work', 'Thrive at Work'],
+                  ['ride_to_thrive', 'Level Up Health'],
+                  ['thrive_at_work', 'Level Up Career'],
                 ].map(([val, label]) => (
                   <button
                     key={val}
@@ -408,15 +414,15 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
                   <div className="flex items-center gap-2">
                     <Bike className="size-4 text-emerald-700" />
                     <h3 className="text-xs font-bold text-emerald-950">
-                      Ride to Thrive (RTT) · {id ? 'Target Launching' : 'Launch Target'}: {rttConfig.launchTargetDate}
+                      Level Up Health · {id ? 'Target Launching' : 'Launch Target'}: {rttConfig.launchTargetDate}
                     </h3>
                   </div>
-                  <p className="text-xs text-emerald-900">{rttConfig.announcement}</p>
+                  <p className="text-xs text-emerald-900">{programCopy(rttConfig.announcement)}</p>
                 </div>
 
                 <form onSubmit={(e) => void handleSubmitRegistration(e)} className="rounded-lg border border-slate-200 bg-white p-4 space-y-3">
                   <h3 className="font-hud text-sm font-bold text-slate-900">
-                    {id ? 'Pendaftaran Program Thrive at Work & Ride to Thrive' : 'Thrive at Work & Ride to Thrive Registration'}
+                    {id ? 'Pendaftaran Program Level Up' : 'Level Up Registration'}
                   </h3>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -429,7 +435,7 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
                           : 'border-slate-200 bg-white text-slate-700'
                       }`}
                     >
-                      Thrive at Work
+                      Level Up Career
                     </button>
                     <button
                       type="button"
@@ -440,7 +446,7 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
                           : 'border-slate-200 bg-white text-slate-700'
                       }`}
                     >
-                      Ride to Thrive (RTT)
+                      Level Up Health
                     </button>
                   </div>
 
@@ -472,7 +478,7 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
                       <input
                         value={orgName}
                         onChange={(e) => setOrgName(e.target.value)}
-                        placeholder={program === 'thrive_at_work' ? 'PT / Komunitas / Gereja' : 'Klub Sepeda / Individu'}
+                        placeholder={program === 'thrive_at_work' ? 'PT / Komunitas / Gereja' : (id ? 'Komunitas / Individu' : 'Community / Individual')}
                         className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
                       />
                     </label>
@@ -489,12 +495,12 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
                       </label>
                     ) : (
                       <label className="block space-y-1 text-xs font-semibold">
-                        {id ? 'Target jarak RTT (km)' : 'RTT distance goal (km)'}
+                        {id ? 'Kebiasaan sehat yang ingin kamu bangun' : 'Health habit you want to build'}
                         <input
-                          type="number"
-                          min="5"
-                          value={rttTargetKm}
-                          onChange={(e) => setRttTargetKm(e.target.value)}
+                          maxLength={180}
+                          placeholder={id ? 'Misalnya, berjalan kaki 3 kali seminggu' : 'For example, take a walk three times a week'}
+                          value={healthGoal}
+                          onChange={(e) => setHealthGoal(e.target.value)}
                           className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
                         />
                       </label>
@@ -514,6 +520,7 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
                     {id ? 'Harapan atau catatan tambahan' : 'Goals or notes'}
                     <textarea
                       rows={2}
+                      maxLength={1819}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
@@ -547,11 +554,11 @@ export const WellbeingLibraryWorkspace: React.FC<WellbeingLibraryWorkspaceProps>
                 {docs.map((docItem) => (
                   <details key={docItem.id} className="rounded-lg border border-slate-200 bg-white p-3" open={docItem.id === 'doc-thrive-at-work'}>
                     <summary className="cursor-pointer text-xs font-bold text-slate-900">
-                      {docItem.title}
+                      {programCopy(docItem.title)}
                     </summary>
-                    <p className="mt-1 text-[11px] text-slate-600">{docItem.summary}</p>
+                    <p className="mt-1 text-[11px] text-slate-600">{programCopy(docItem.summary)}</p>
                     <p className="mt-2 whitespace-pre-line rounded bg-slate-50 p-2.5 text-xs leading-relaxed text-slate-800">
-                      {docItem.content}
+                      {programCopy(docItem.content)}
                     </p>
                   </details>
                 ))}

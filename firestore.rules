@@ -739,7 +739,7 @@ service cloud.firestore {
         'growthNews', 'groundingSources', 'boss'
       ];
       let optionalFields = [
-        'career', 'gym',
+        'career', 'gym', 'outfit',
         'taskStreak', 'workoutStreak', 'longestStreak',
         'longestTaskStreak', 'longestWorkoutStreak',
         'lastActiveStreakDate', 'lastTaskStreakDate', 'lastWorkoutStreakDate', 'dailyQuestDate',
@@ -755,6 +755,7 @@ service cloud.firestore {
         data.ownerUid == userId && isIntInRange(data.schemaVersion, 1, 4) && data.updatedAt is timestamp &&
         (!('dailyQuestDate' in data) || isValidDateKey(data.dailyQuestDate)) &&
         data.gender in ['male', 'female'] &&
+        (!('outfit' in data) || isIntInRange(data.outfit, 0, 3)) &&
         isStrMax(data.name, 100) && isStrMax(data.goal, 300) &&
         isStrMax(data.city, 100) && isStrMax(data.rewardInterest, 300) &&
         isStrMax(data.profession, 160) && isStrMax(data.classTitle, 120) &&
