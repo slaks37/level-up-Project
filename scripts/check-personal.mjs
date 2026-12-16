@@ -287,7 +287,40 @@ try {
   const shot=async(name)=>{await page.waitForTimeout(850);await page.screenshot({path:'/tmp/p-'+name+'.png',fullPage:true});await assertFits(page)}
   await page.waitForSelector('[data-avatar-stage="0"] canvas[style*="opacity: 1"]')
   await page.waitForTimeout(3100)
-  if (process.env.LEVEL_UP_HEALTH_UAT === '1') {
+  if (process.env.LEVEL_UP_REVIEW_UAT === '1') {
+    await page.setViewportSize({width:390,height:844})
+    await button(page,'Masih terkendala').click()
+    await page.getByLabel('Apa yang menghambatmu?').fill('Masih mencari pelanggan')
+    await page.getByLabel('Langkah kecil apa yang bisa kamu coba besok?').fill('Hubungi tiga toko')
+    await button(page,'Simpan progres').click()
+    await until(async()=> (await document(profilePath)).dreamSteps[0].updates?.[0]?.next==='Hubungi tiga toko','progress missing')
+    await page.clock.setFixedTime(new Date('2026-12-05T10:00:00+07:00'))
+    await page.reload({waitUntil:'domcontentloaded'})
+    await page.getByText(/Bagaimana kelanjutan rencanamu.*Hubungi tiga toko/).waitFor()
+    await button(page.getByRole('dialog'),'Nanti').click()
+    await shot('followup')
+    await button(page,'Impian tercapai').click()
+    await page.getByLabel('Hasil nyata apa yang sudah kamu capai?').fill('Target usaha tercapai')
+    await button(page,'Konfirmasi pencapaian').click()
+    await page.getByText('Ada hal lain yang ingin kamu capai?').waitFor()
+    await until(async()=> (await document(profilePath)).dreamSteps[0].archived,'achievement missing')
+    await page.reload({waitUntil:'domcontentloaded'})
+    await page.getByText('Ada hal lain yang ingin kamu capai?').waitFor()
+    await page.getByText('Sumber renungan',{exact:true}).first().click()
+    await page.locator('a[href*="bible.com"]').first().waitFor()
+    await button(page,'Tambah impian').first().click()
+    const goalInput=page.getByRole('dialog').locator('textarea').first()
+    assert.equal(await goalInput.inputValue(),'')
+    await goalInput.fill('Belajar gitar')
+    await button(page.getByRole('dialog'),'SIMPAN PERUBAHAN').click()
+    await until(async()=>{
+      const steps=(await document(profilePath)).dreamSteps
+      return steps.some(s=>s.archived && s.updates?.at(-1)?.status==='achieved') &&
+        steps.some(s=>!s.archived && s.dreamGoal==='Belajar gitar') &&
+        steps.some(s=>!s.archived && s.dreamGoal==='badan yang kekar')
+    },'new goal or history missing')
+    console.log('PASS GOAL FOLLOWUP')
+  } else if (process.env.LEVEL_UP_HEALTH_UAT === '1') {
     await rules.withSecurityRulesDisabled(async ctx=>ctx.firestore().doc(profilePath).update({gender:'female',gold:50}))
     await page.reload({waitUntil:'domcontentloaded'})
     await page.setViewportSize({width:390,height:844})

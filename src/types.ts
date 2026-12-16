@@ -102,6 +102,7 @@ export interface Quest {
 }
 
 export interface DreamStep {
+  updates?: import('./engine/goalReview').GoalUpdate[];
   dreamGoal?: string;
   aiSuggested?: boolean;
   coach?: import('./engine/dreamCoach').Interview;

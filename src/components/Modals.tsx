@@ -357,18 +357,19 @@ export const EditBioModal: React.FC<{
 
 // 4. EDIT DREAM GOAL, TARGET LEVEL & DAILY BUDGET
 export const EditDreamModal: React.FC<{
+  append?: boolean;
   player: PlayerProfile;
   lang: Language;
   onSave: (goal: string, targetLevel: number, dailyBudget: number) => void;
   onClose: () => void;
-}> = ({ player, lang, onSave, onClose }) => {
-  const [goal, setGoal] = useState(player.goal);
+}> = ({ player, lang, onSave, onClose, append }) => {
+  const [goal, setGoal] = useState(append ? '' : player.goal);
   const [targetLevel, setTargetLevel] = useState(player.targetLevel);
   const [dailyBudget, setDailyBudget] = useState(player.dailyBreakdown.total);
 
   return (
     <ModalShell
-      title={lang === 'id' ? 'UBAH IMPIAN & TARGET LEVEL' : 'EDIT DREAM GOAL & TARGET LEVEL'}
+      title={append ? (lang === 'id' ? 'Tambah impian' : 'Add a dream') : lang === 'id' ? 'UBAH IMPIAN & TARGET LEVEL' : 'EDIT DREAM GOAL & TARGET LEVEL'}
       icon={<Compass className="w-4 h-4 text-orange-600" />}
       onClose={onClose}
     >

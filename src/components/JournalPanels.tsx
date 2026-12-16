@@ -52,6 +52,10 @@ export function DailyReflectionCard({ reflection, lang, compact = false }: {
       <div className="min-w-0 space-y-2">
         <p className="text-slate-800">{reflection.message}</p>
         <p className="font-semibold text-indigo-950">{reflection.question}</p>
+        <details className="text-xs text-indigo-800">
+          <summary className="cursor-pointer font-semibold">{id ? 'Sumber renungan' : 'Reflection source'}</summary>
+          <a className="mt-1 inline-block underline" href={reflection.url} target="_blank" rel="noopener noreferrer">{reflection.reference} ↗</a>
+        </details>
       </div>
       <div className="min-w-0 rounded border border-indigo-100 bg-white px-3 py-2 text-slate-800">
         <h3 className="mb-1 font-bold text-indigo-950">{id ? 'Bahan doa' : 'A prayer for today'}</h3>

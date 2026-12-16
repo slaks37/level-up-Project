@@ -211,7 +211,7 @@ export function PlayerOverview({ owner, onOutfit, player, lang, dateKey, coin, t
               {prompt ? (id?'Lanjut ngobrol dengan Coach':'Continue with Coach') : id ? 'Peta Impian' : 'Dream Map'}
               {steps.length > 0 && ` · ${finished}/${steps.length}`}
             </small>
-            <strong>{prompt?.text || (active && getNextRoadmapAction(active,lang)) || focused || player.goal || (id ? 'Tentukan tujuanmu' : 'Choose your goal')}</strong>
+            <strong>{prompt?.text || (active && getNextRoadmapAction(active,lang)) || focused || (allSteps.length ? allSteps[0].dreamGoal || player.goal : '') || (id ? 'Tentukan tujuanmu' : 'Choose your goal')}</strong>
           </span>
           <ArrowRight size={17} />
         </button>

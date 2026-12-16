@@ -1165,7 +1165,7 @@ export function separateLegacySteps(steps: DreamStep[], goal: string, profession
     const slot = fresh.findIndex(s => s.dreamGoal === match.text && !used.has(s.id));
     const tagged = { ...old, dreamGoal: match.text };
     if (slot < 0 || old.id.startsWith('ds_custom_')) { extra.push(tagged); continue; }
-    fresh[slot] = old.completed || old.rewarded || old.completedMinutes || old.completedActions?.length ||
+    fresh[slot] = old.updates?.length || old.completed || old.rewarded || old.completedMinutes || old.completedActions?.length ||
       linked.has(old.id) || old.evidenceStatus ? tagged : { ...fresh[slot], id: old.id };
     used.add(old.id);
   }

@@ -105,6 +105,8 @@ import type { AwakeningV2Result } from './components/AwakeningV2Modal';
 import { splitRoadmapTasks } from './services/aiService';
 import { Header } from './components/Header';
 import { MobileNav } from './components/MobileNav';
+import { GoalReview } from './components/GoalReview';
+import { goalGroups, recordGoalUpdate } from './engine/goalReview';
 import { PlayerOverview } from './components/PlayerOverview';
 import { AuthView } from './components/AuthView';
 import { AwakeningView } from './components/AwakeningView';
@@ -213,7 +215,7 @@ type ActiveModal =
   | { type: 'reset' }
   | { type: 'editBio' }
   | { type: 'coachSetup'; section: 'career' | 'gym' }
-  | { type: 'editDream' }
+  | { type: 'editDream'; append?: boolean }
   | { type: 'addStep' }
   | { type: 'addQuest' }
   | { type: 'completeQuest'; quest: Quest }
@@ -1939,6 +1941,13 @@ export default function App() {
               add={() => setModal({type:'addQuest'})}
               complete={quest=>setModal({type:'completeQuest',quest})}
             />}
+            {mobileTab === 'status' && <GoalReview key={journal.key} player={displayPlayer ?? player}
+              date={dateKey} lang={lang} edit={() => setModal({type:'editDream', append:true})}
+              save={(anchor, update) => {
+                const current = playerRef.current;
+                if (!current || update.date !== getTodayDateKey()) return;
+                commitPlayerChange(recordGoalUpdate(current, anchor, update));
+              }} />}
             {mobileTab === 'status' && completedGym.some(record=>record.dateKey===dateKey) && <section className="anime-panel flex flex-wrap items-center justify-between gap-2 p-3">
               <div className="min-w-0"><h2 className="font-bold">{lang === 'id' ? 'Latihan hari ini' : 'Today’s workouts'}</h2>
                 <ul className="text-sm text-slate-700">{completedGym.filter(record=>record.dateKey===dateKey).map(record=>
@@ -2228,20 +2237,33 @@ export default function App() {
 
       {modal?.type === 'editDream' && player && (
         <EditDreamModal
-          player={player}
+          append={modal.append}
+          player={player.dreamSteps.some(s=>s.updates?.at(-1)?.status==='achieved')
+            ? {...player, goal:goalGroups(player).map(g=>g.name).join('\n')} : player}
           lang={lang}
-          onSave={(goal, targetLevel, dailyBudget) => {
+          onSave={(input, targetLevel, dailyBudget) => {
+            const activeNames = goalGroups(player).map(g=>g.name);
+            const goal = modal.append ? [...activeNames, input].join('\n') : input;
+            if (goal.length > 300) {
+              notify(lang === 'id' ? 'Ringkas impian aktif agar totalnya maksimal 300 karakter.' : 'Keep active goals within 300 characters.', 'info');
+              return;
+            }
             const dailyBreakdown = computeDailyDurationBreakdown(dailyBudget, player.bio);
-            const changed = goal !== player.goal;
-            const fresh = changed ? createDefaultDreamSteps(goal, player.profession, targetLevel, dailyBreakdown, lang) : [];
+            const changed = modal.append || goal !== player.goal || !getCurrentDreamSteps(player).length;
+            const fresh = changed ? createDefaultDreamSteps(input, player.profession, targetLevel, dailyBreakdown, lang)
+              .map(s => modal.append ? {...s, dreamGoal: s.dreamGoal || input} : s) : [];
+            if (modal.append && fresh.some(s=>activeNames.includes(s.dreamGoal || input))) {
+              notify(lang === 'id' ? 'Impian ini sudah aktif.' : 'This goal is already active.', 'info');
+              return;
+            }
             const retained = new Set(fresh.map(s => s.dreamGoal).filter(Boolean));
-            const kept = player.dreamSteps.filter(s => !s.archived && s.dreamGoal && retained.has(s.dreamGoal));
+            const kept = player.dreamSteps.filter(s => !s.archived && (modal.append || retained.has(s.dreamGoal || player.goal)));
             const previousSteps = new Set(getCurrentDreamSteps(player).filter(s => !kept.includes(s)).map(s => s.id));
             const dreamSteps = changed ? [
-              ...kept,
-              ...fresh.filter(s => !kept.some(k => k.dreamGoal === s.dreamGoal))
+              ...kept.map(s => s.dreamGoal ? s : {...s, dreamGoal: player.goal}),
+              ...fresh.filter(s => !kept.some(k => (k.dreamGoal || player.goal) === (s.dreamGoal || input)))
                 .map(step => ({ ...step, id: 'goal-' + crypto.randomUUID() })),
-              ...player.dreamSteps.filter(s => !kept.includes(s) && (s.completed || s.rewarded || s.completedMinutes || s.completedActions?.length || s.evidenceStatus))
+              ...player.dreamSteps.filter(s => !kept.includes(s) && (s.updates?.length || s.completed || s.rewarded || s.completedMinutes || s.completedActions?.length || s.evidenceStatus))
                 .map(s => ({ ...s, archived: true })),
             ] : player.dreamSteps;
             if (dreamSteps.length > 50) {
