@@ -1,4 +1,4 @@
-import { initializeApp, deleteApp } from 'firebase/app';
+import { initializeApp, deleteApp, setLogLevel } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
 import {
   collection,
@@ -53,6 +53,8 @@ function valid(key: string, d: Device) {
 }
 
 export async function run(cred: Credentials, now = Date.now()) {
+  // SDK diagnostics may include account paths and subscription data in public CI logs.
+  setLogLevel('silent');
   const app = initializeApp({ projectId: 'level-up-os-sl26', apiKey: cred.apiKey });
   const db = getFirestore(app);
   const stats = { accounts: 0, accepted: 0, expired: 0, failed: 0 };
