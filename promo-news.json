@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -18,16 +18,16 @@
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-10",
-      "end": "2026-12-16"
+      "start": "2026-12-17",
+      "end": "2026-12-23"
     },
     {
       "title": "Hemat Minggu Ini",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-10",
-      "end": "2026-12-16"
+      "start": "2026-12-17",
+      "end": "2026-12-23"
     },
     {
       "title": "Tebus Heboh",
@@ -46,6 +46,14 @@
       "end": "2026-12-23"
     },
     {
+      "title": "Promo 4 Hari (Kamis, Jumat, Sabtu, Minggu)",
+      "source": "Indomaret",
+      "url": "https://www.indomaret.co.id/promosi/",
+      "kind": "promo",
+      "start": "2026-12-17",
+      "end": "2026-12-20"
+    },
+    {
       "title": "Promo Susu & Perlengkapan Balita",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
@@ -58,8 +66,8 @@
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-10",
-      "end": "2026-12-16"
+      "start": "2026-12-17",
+      "end": "2026-12-23"
     }
   ]
 }
