@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-20",
+  "date": "2026-12-21",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -46,14 +46,6 @@
       "end": "2026-12-23"
     },
     {
-      "title": "Promo 4 Hari (Kamis, Jumat, Sabtu, Minggu)",
-      "source": "Indomaret",
-      "url": "https://www.indomaret.co.id/promosi/",
-      "kind": "promo",
-      "start": "2026-12-17",
-      "end": "2026-12-20"
-    },
-    {
       "title": "Supers (Susu & Diapers)",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
@@ -79,15 +71,6 @@
       "end": "2026-12-31"
     },
     {
-      "title": "Promo JSM Alfamart di Alfagift: Belanja Akhir Pekan 18–20 Desember 2026",
-      "source": "Alfagift",
-      "url": "https://blog.alfagift.id/promo-jsm-alfamart/",
-      "kind": "promo",
-      "published": "2026-12-18",
-      "start": "2026-12-18",
-      "end": "2026-12-20"
-    },
-    {
       "title": "Promo Muraah Bangett 18–24 Desember: Update Katalog Hemat Akhir Tahun di Alfagift",
       "source": "Alfagift",
       "url": "https://blog.alfagift.id/promo-muraah-bangett/",
@@ -102,22 +85,6 @@
       "url": "https://blog.alfagift.id/promo-minyak-goreng-alfamart-hari-ini/",
       "kind": "news",
       "published": "2026-12-17"
-    },
-    {
-      "title": "Promo Alfamart ShopeePay Desember 2026: Cashback 5.000 Koin Shopee & Info Pentingnya",
-      "source": "Alfagift",
-      "url": "https://blog.alfagift.id/promo-alfamart-shopeepay/",
-      "kind": "news",
-      "published": "2026-12-17"
-    },
-    {
-      "title": "Promo Murgat Alfamart 16–23 Desember: Belanja Hemat Akhir Tahun di Alfagift!",
-      "source": "Alfagift",
-      "url": "https://blog.alfagift.id/katalog-promo-murah-sejagat-alfamart/",
-      "kind": "promo",
-      "published": "2026-12-17",
-      "start": "2026-12-16",
-      "end": "2026-12-23"
     }
   ]
 }
