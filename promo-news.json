@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-23",
+  "date": "2026-12-24",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -10,56 +10,80 @@
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-10",
-      "end": "2026-12-23"
+      "start": "2026-12-24",
+      "end": "2027-01-06"
     },
     {
       "title": "Paling Murah",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-17",
-      "end": "2026-12-23"
+      "start": "2026-12-24",
+      "end": "2026-12-30"
     },
     {
       "title": "Hemat Minggu Ini",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-17",
-      "end": "2026-12-23"
+      "start": "2026-12-24",
+      "end": "2026-12-30"
     },
     {
       "title": "PWP Tebus Heboh",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-10",
-      "end": "2026-12-23"
+      "start": "2026-12-24",
+      "end": "2027-01-06"
     },
     {
       "title": "Serba Gratis",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-10",
-      "end": "2026-12-23"
+      "start": "2026-12-24",
+      "end": "2027-01-06"
+    },
+    {
+      "title": "Promo 4 Hari (Kamis, Jumat, Sabtu, Minggu)",
+      "source": "Indomaret",
+      "url": "https://www.indomaret.co.id/promosi/",
+      "kind": "promo",
+      "start": "2026-12-24",
+      "end": "2026-12-27"
     },
     {
       "title": "Supers (Susu & Diapers)",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-10",
-      "end": "2026-12-23"
+      "start": "2026-12-24",
+      "end": "2026-12-30"
     },
     {
       "title": "Harga Khusus Member",
       "source": "Indomaret",
       "url": "https://www.indomaret.co.id/promosi/",
       "kind": "promo",
-      "start": "2026-12-17",
-      "end": "2026-12-23"
+      "start": "2026-12-24",
+      "end": "2026-12-30"
+    },
+    {
+      "title": "Promo Murgat Alfamart 24–31 Desember: Belanja Hemat Akhir Tahun di Alfagift!",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/katalog-promo-murah-sejagat-alfamart/",
+      "kind": "promo",
+      "published": "2026-12-24",
+      "start": "2026-12-24",
+      "end": "2026-12-31"
+    },
+    {
+      "title": "Harga Bubur Bayi SUN di Alfamart: Daftar Varian, Promo & Tips MPASI",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/harga-bubur-bayi-sun-alfamart/",
+      "kind": "news",
+      "published": "2026-12-23"
     }
   ]
 }
