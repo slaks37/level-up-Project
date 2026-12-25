@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -68,6 +68,15 @@
       "kind": "promo",
       "start": "2026-12-24",
       "end": "2026-12-30"
+    },
+    {
+      "title": "Promo Akhir Tahun Alfagift: Bonus Extra A-Poin 25–31 Desember",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/promo-akhir-tahun-alfagift/",
+      "kind": "promo",
+      "published": "2026-12-25",
+      "start": "2026-12-25",
+      "end": "2026-12-31"
     },
     {
       "title": "Promo Murgat Alfamart 24–31 Desember: Belanja Hemat Akhir Tahun di Alfagift!",
