@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -62,11 +62,20 @@
       "end": "2026-12-30"
     },
     {
-      "title": "Promo Akhir Tahun Alfagift: Bonus Extra A-Poin 25–31 Desember",
+      "title": "Promo Gantung Alfamart 25-31 Desember 2026: Daftar Produk Harga Hemat",
       "source": "Alfagift",
-      "url": "https://blog.alfagift.id/promo-akhir-tahun-alfagift/",
+      "url": "https://blog.alfagift.id/katalog-promo-gantung-alfamart/",
       "kind": "promo",
-      "published": "2026-12-25",
+      "published": "2026-12-29",
+      "start": "2026-12-25",
+      "end": "2026-12-31"
+    },
+    {
+      "title": "Promo Muraah Bangett Alfamart di Alfagift (25–31 Desember): Update Promo Akhir Tahun",
+      "source": "Alfagift",
+      "url": "https://blog.alfagift.id/promo-muraah-bangett/",
+      "kind": "promo",
+      "published": "2026-12-29",
       "start": "2026-12-25",
       "end": "2026-12-31"
     }
