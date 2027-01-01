@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "checks": {
     "Indomaret": true,
     "Alfagift": true
@@ -75,24 +75,6 @@
       "url": "https://blog.alfagift.id/promo-double-date-alfagift/",
       "kind": "news",
       "published": "2026-12-31"
-    },
-    {
-      "title": "Promo Gantung Alfamart 25-31 Desember 2026: Daftar Produk Harga Hemat",
-      "source": "Alfagift",
-      "url": "https://blog.alfagift.id/katalog-promo-gantung-alfamart/",
-      "kind": "promo",
-      "published": "2026-12-29",
-      "start": "2026-12-25",
-      "end": "2026-12-31"
-    },
-    {
-      "title": "Promo Muraah Bangett Alfamart di Alfagift (25–31 Desember): Update Promo Akhir Tahun",
-      "source": "Alfagift",
-      "url": "https://blog.alfagift.id/promo-muraah-bangett/",
-      "kind": "promo",
-      "published": "2026-12-29",
-      "start": "2026-12-25",
-      "end": "2026-12-31"
     }
   ]
 }
